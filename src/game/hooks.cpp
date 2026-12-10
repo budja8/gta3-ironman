@@ -1,46 +1,128 @@
 #include "hooks.h"
 #include <windows.h>
+#include <cmath>
+#include "flight.h"
 #include "game_iii.h"
 #include "log.h"
 
 using namespace gta;
 
+FlightState g_state;
+FlightOutput g_out{};
+
 namespace {
 
 constexpr uintptr_t MouseNew_addr = 0x8809F0;   // psdk CPad.cpp NewMouseControllerState
-constexpr int MOUSE_WheelUp = 0x3, MOUSE_WheelDown = 0x4;  // psdk CMouseControllerState.h
+constexpr int MOUSE_Lmb = 0x0, MOUSE_WheelUp = 0x3, MOUSE_WheelDown = 0x4;  // psdk CMouseControllerState.h
+constexpr int CS_LeftStickX = 0x0, CS_LeftStickY = 0x2;                    // psdk CControllerState.h
 
 FlightConfig g_cfg;
 using ProcessControlFn = void(__thiscall*)(void*);
 ProcessControlFn g_origProcessControl = nullptr;
+float g_safeHealth = 0;
 
-float g_probeTimer = 0;
-int g_wheelAccum = 0;
+bool IsCancelState(int st) {
+    switch (st) {
+    case PEDSTATE_DRIVING: case PEDSTATE_PASSENGER: case PEDSTATE_DIE: case PEDSTATE_DEAD:
+    case PEDSTATE_CARJACK: case PEDSTATE_DRAG_FROM_CAR: case PEDSTATE_ENTER_CAR:
+    case PEDSTATE_STEAL_CAR: case PEDSTATE_EXIT_CAR: case PEDSTATE_ARRESTED:
+        return true;
+    default:
+        return false;
+    }
+}
 
-void Probe(uintptr_t ped) {
-    float dt = TimeStepSeconds();
-    if (Ref<uint8_t>(MouseNew_addr + MOUSE_WheelUp)) ++g_wheelAccum;
-    if (Ref<uint8_t>(MouseNew_addr + MOUSE_WheelDown)) --g_wheelAccum;
-    g_probeTimer += dt;
-    if (g_probeTimer < 1.0f) return;
-    g_probeTimer = 0;
+int FireButtonOffset() {
+    switch (Ref<int16_t>(Pad0() + PAD_Mode)) {   // asm: jump table de CPad::GetWeapon
+    case 2: return CS_ButtonCross;
+    case 3: return CS_RightShoulder1;
+    default: return CS_ButtonCircle;
+    }
+}
+
+FlightInput ReadInput(uintptr_t ped) {
+    const bool controlsOff = Ref<uint8_t>(Pad0() + PAD_DisablePlayerControls) != 0;
+    FlightInput in{};
+    in.dt = TimeStepSeconds();
+    in.jumpHeld = !controlsOff && PadButton(CS_ButtonSquare) != 0;
+    in.descendHeld = !controlsOff && (GetAsyncKeyState(g_cfg.descendKey) & 0x8000) != 0;
+    in.wheelDelta = (Ref<uint8_t>(MouseNew_addr + MOUSE_WheelUp) ? 1 : 0) -
+                    (Ref<uint8_t>(MouseNew_addr + MOUSE_WheelDown) ? 1 : 0);
+    in.camForward = CameraFront();
+    in.onGround = (Ref<uint8_t>(ped + PED_Flags0) & PED_bIsStanding) != 0;
+    in.mustCancel = controlsOff || Ref<uint8_t>(ped + PED_InVehicle) != 0 ||
+                    IsCancelState(Ref<int>(ped + PED_State)) || Ref<uint8_t>(CutsceneRunning_addr) != 0;
     Vec3 p = PedPos(ped);
-    Vec3 f = CameraFront();
-    Log("sonda pos=(%.1f,%.1f,%.1f) cam=(%.2f,%.2f,%.2f) salto=%d ctrl=%d rueda=%d de pie=%d aire=%d "
-        "estado=%d salud=%.0f dt=%.4f agua=%.2f vehiculo=%d cinematica=%d controlesOff=%d modo=%d",
-        p.x, p.y, p.z, f.x, f.y, f.z, PadButton(CS_ButtonSquare) != 0,
-        (GetAsyncKeyState(g_cfg.descendKey) & 0x8000) != 0, g_wheelAccum,
-        (Ref<uint8_t>(ped + PED_Flags0) & PED_bIsStanding) != 0,
-        (Ref<uint8_t>(ped + PED_Flags1) & PED_bIsInTheAir) != 0, Ref<int>(ped + PED_State),
-        Ref<float>(ped + PED_Health), dt, WaterLevelAt(p), Ref<uint8_t>(ped + PED_InVehicle),
-        Ref<uint8_t>(CutsceneRunning_addr), Ref<uint8_t>(Pad0() + PAD_DisablePlayerControls),
-        Ref<int16_t>(Pad0() + PAD_Mode));
+    in.pedZ = p.z;
+    in.waterLevel = WaterLevelAt(p);
+    return in;
+}
+
+// Bloquea en el pad lo que no debe actuar durante el vuelo.
+void SuppressPad(const FlightInput& in) {
+    if (g_out.suppressWheel) {
+        PadButton(CS_LeftShoulder2) = 0;
+        PadButton(CS_RightShoulder2) = 0;
+    }
+    if (g_out.suppressFire && in.descendHeld && !Ref<uint8_t>(MouseNew_addr + MOUSE_Lmb))
+        PadButton(FireButtonOffset()) = 0;
+    if (g_out.controlFlight) {
+        PadButton(CS_ButtonSquare) = 0;   // que el juego no inicie un salto en el aire
+        PadButton(CS_LeftStickX) = 0;     // sin animación de caminar: la dirección la da la cámara
+        PadButton(CS_LeftStickY) = 0;
+    }
+}
+
+void SetUprightHeading(uintptr_t ped, float h) {
+    Ref<float>(ped + PED_HeadingCurrent) = h;
+    Ref<float>(ped + PED_HeadingGoal) = h;
+    const float c = std::cos(h), s = std::sin(h);
+    const uintptr_t m = ped + ENT_Matrix;
+    Ref<Vec3>(m + 0x00) = {c, s, 0};      // right
+    Ref<Vec3>(m + 0x10) = {-s, c, 0};     // forward
+    Ref<Vec3>(m + 0x20) = {0, 0, 1};      // up
+}
+
+void ApplyFlight(uintptr_t ped) {
+    uint8_t& phys = Ref<uint8_t>(ped + PHYS_Flags);
+    if (g_out.landed || g_out.cancelled) {
+        phys |= PHYS_bAffectedByGravity;
+        Log(g_out.landed ? "aterrizaje" : "vuelo cancelado");
+    }
+    if (!g_out.controlFlight) return;
+    if (g_out.tookOff) Log("despegue");
+
+    phys &= ~PHYS_bAffectedByGravity;
+    Ref<uint8_t>(ped + PED_Flags1) &= ~(PED_bIsInTheAir | PED_bIsLanding);
+    int& st = Ref<int>(ped + PED_State);
+    if (st == PEDSTATE_JUMP || st == PEDSTATE_FALL || st == PEDSTATE_GETUP) st = PEDSTATE_IDLE;
+    MoveSpeed(ped) = g_out.velocity * (1.0f / 50.0f);
+    SetUprightHeading(ped, g_out.heading);
 }
 
 void __fastcall HookProcessControl(void* self, void* /*edx*/) {
-    uintptr_t ped = reinterpret_cast<uintptr_t>(self);
-    if (ped == FindPlayerPed()) Probe(ped);
+    const uintptr_t ped = reinterpret_cast<uintptr_t>(self);
+    if (ped != FindPlayerPed()) { g_origProcessControl(self); return; }
+
+    const FlightInput in = ReadInput(ped);
+    static bool loggedDescend = false;
+    if (in.descendHeld && !loggedDescend) { loggedDescend = true; Log("tecla de bajar detectada"); }
+    g_out = FlightStep(g_state, in, g_cfg);
+    SuppressPad(in);
+
+    float& health = Ref<float>(ped + PED_Health);
+    if (g_out.invulnerable) {
+        if (g_out.tookOff || g_safeHealth <= 0) g_safeHealth = health;
+        if (health > g_safeHealth) g_safeHealth = health;   // botiquines sí suman
+        if (health < g_safeHealth) health = g_safeHealth;
+    } else {
+        g_safeHealth = 0;
+    }
+
     g_origProcessControl(self);
+
+    if (g_out.invulnerable && health < g_safeHealth) health = g_safeHealth;
+    ApplyFlight(ped);
 }
 
 }  // namespace

@@ -27,19 +27,17 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
     if (reason == DLL_PROCESS_ATTACH) {
         DisableThreadLibraryCalls(inst);
         std::string base = ModuleBasePath(inst);
-        LogOpen((base + ".log").c_str());
-        Log("IronmanFlight cargado");
+        std::ifstream f(base + ".ini");
+        std::stringstream ss;
+        if (f) ss << f.rdbuf();
+        FlightConfig cfg = ParseConfig(ss.str());
+        if (cfg.log) LogOpen((base + ".log").c_str());
+        Log("IronmanFlight cargado%s", f ? "" : " (sin .ini, valores por defecto)");
         if (!IsGta3V10()) {
             Log("exe no es 1.0, desactivado");
             return TRUE;
         }
         Log("gta3.exe 1.0 detectado");
-
-        std::ifstream f(base + ".ini");
-        std::stringstream ss;
-        if (f) ss << f.rdbuf();
-        else Log("no se encontró %s.ini, usando valores por defecto", base.c_str());
-        FlightConfig cfg = ParseConfig(ss.str());
         Log("config: Enabled=%d MaxSpeed=%.1f PowerSteps=%d DescendKey=0x%X",
             cfg.enabled, cfg.maxSpeed, cfg.powerSteps, cfg.descendKey);
         InstallHooks(cfg);
