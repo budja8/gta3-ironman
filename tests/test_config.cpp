@@ -1,0 +1,59 @@
+#include "test_main.h"
+#include "config.h"
+
+TEST(DefaultsMatchSpec) {
+    FlightConfig c = DefaultConfig();
+    CHECK(c.enabled == true);
+    CHECK_NEAR(c.takeoffHoldTime, 0.4, 1e-6);
+    CHECK(c.powerSteps == 10);
+    CHECK_NEAR(c.maxSpeed, 50.0, 1e-6);
+    CHECK_NEAR(c.verticalSpeed, 8.0, 1e-6);
+    CHECK_NEAR(c.acceleration, 3.0, 1e-6);
+    CHECK_NEAR(c.maxTiltDeg, 80.0, 1e-6);
+    CHECK_NEAR(c.tiltRate, 4.0, 1e-6);
+    CHECK_NEAR(c.diveThreshold, 0.6, 1e-6);
+    CHECK_NEAR(c.minFlightTime, 0.5, 1e-6);
+    CHECK_NEAR(c.landingGraceTime, 1.0, 1e-6);
+    CHECK(c.descendKey == 0xA2);
+    CHECK_NEAR(c.waterMargin, 1.0, 1e-6);
+    CHECK(c.log == true);
+}
+
+TEST(OverridesKnownKeys) {
+    FlightConfig c = ParseConfig("[Flight]\nMaxSpeed=70\nPowerSteps=5\n");
+    CHECK_NEAR(c.maxSpeed, 70.0, 1e-6);
+    CHECK(c.powerSteps == 5);
+    CHECK_NEAR(c.verticalSpeed, 8.0, 1e-6);
+    CHECK(c.enabled == true);
+}
+
+TEST(IgnoresCommentsWhitespaceAndCase) {
+    FlightConfig c = ParseConfig("; c\n[flight]\n  maxspeed = 30 \r\n");
+    CHECK_NEAR(c.maxSpeed, 30.0, 1e-6);
+}
+
+TEST(HexKey) {
+    FlightConfig c = ParseConfig("[Flight]\nDescendKey=0x11\n");
+    CHECK(c.descendKey == 0x11);
+}
+
+TEST(BadValuesKeepDefault) {
+    FlightConfig c = ParseConfig("[Flight]\nMaxSpeed=abc\nPowerSteps=0\n");
+    CHECK_NEAR(c.maxSpeed, 50.0, 1e-6);
+    CHECK(c.powerSteps == 10);
+    FlightConfig d = ParseConfig("[Flight]\nPowerSteps=-3\nMaxSpeed=-5\n");
+    CHECK(d.powerSteps == 10);
+    CHECK_NEAR(d.maxSpeed, 50.0, 1e-6);
+}
+
+TEST(OtherSectionsIgnored) {
+    FlightConfig c = ParseConfig("[Other]\nMaxSpeed=99\n[Flight]\nPowerSteps=4\n");
+    CHECK_NEAR(c.maxSpeed, 50.0, 1e-6);
+    CHECK(c.powerSteps == 4);
+}
+
+TEST(BoolsParse) {
+    FlightConfig c = ParseConfig("[Flight]\nEnabled=0\nLog=0\n");
+    CHECK(c.enabled == false);
+    CHECK(c.log == false);
+}
