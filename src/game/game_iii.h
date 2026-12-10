@@ -39,6 +39,7 @@ constexpr int PAD_DisablePlayerControls = 0xDF;
 constexpr int ENT_Matrix          = 0x04;   // psdk CPlaceable.h; CMatrix: right 0x0, up(forward) 0x10, at(up) 0x20, pos 0x30
 constexpr int ENT_RwClump         = 0x4C;   // psdk CEntity.h
 constexpr int PHYS_MoveSpeed      = 0x78;   // psdk CPhysical.h (CVector, unidades / paso de 1/50 s)
+constexpr int PHYS_DamageImpulse  = 0x10C;  // psdk CPhysical.h m_fDamageImpulse (golpes por colisión)
 constexpr int PHYS_Flags          = 0x122;  // psdk CPhysical.h: bit0 bIsHeavy, bit1 bAffectedByGravity, bit3 bIsInWater
 constexpr uint8_t PHYS_bAffectedByGravity = 1 << 1;
 constexpr uint8_t PHYS_bIsInWater         = 1 << 3;

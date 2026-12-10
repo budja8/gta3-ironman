@@ -61,11 +61,11 @@ TEST(BoolsParse) {
 TEST(PoseKeys) {
     FlightConfig d = DefaultConfig();
     CHECK_NEAR(d.diveAnimTime, 0.15, 1e-6);
-    CHECK_NEAR(d.glideAnimSpeed, 1.0, 1e-6);
+    CHECK_NEAR(d.glideAnimSpeed, 0.0, 1e-6);
     FlightConfig c = ParseConfig("[Flight]\nDiveAnimTime=0.4\nGlideAnimSpeed=0\n");
     CHECK_NEAR(c.diveAnimTime, 0.4, 1e-6);
     CHECK_NEAR(c.glideAnimSpeed, 0.0, 1e-6);
     FlightConfig b = ParseConfig("[Flight]\nDiveAnimTime=-1\nGlideAnimSpeed=-2\n");
     CHECK_NEAR(b.diveAnimTime, 0.15, 1e-6);
-    CHECK_NEAR(b.glideAnimSpeed, 1.0, 1e-6);
+    CHECK_NEAR(b.glideAnimSpeed, 0.0, 1e-6);
 }

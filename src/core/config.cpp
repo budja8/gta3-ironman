@@ -21,7 +21,7 @@ FlightConfig DefaultConfig() {
     c.waterMargin = 2.0f;
     c.log = true;
     c.diveAnimTime = 0.15f;
-    c.glideAnimSpeed = 1.0f;
+    c.glideAnimSpeed = 0.0f;
     return c;
 }
 

@@ -30,6 +30,10 @@ El jugador no recibe daño mientras vuela ni durante 1 s después de aterrizar.
 Sobre el agua el vuelo no baja más allá de `WaterMargin` metros.
 El vuelo se cancela al subir a un vehículo, morir, ser arrestado o empezar una cinemática.
 
+**Aviso:** si empieza una cinemática mientras vuelas, al volver al juego puedes caer y recibir daño
+(incluso morir si estabas muy alto). Además, si tienes *saltar* asignado a Espacio, mantenerlo para
+despegar puede saltarse la cinemática.
+
 ## Ajustes (`IronmanFlight.ini`, sección `[Flight]`)
 
 | Clave | Por defecto | Qué hace |
@@ -49,7 +53,7 @@ El vuelo se cancela al subir a un vehículo, morir, ser arrestado o empezar una 
 | `WaterMargin` | 2.0 | Altura mínima sobre el agua (m) |
 | `Log` | 1 | Escribe `IronmanFlight.log` |
 | `DiveAnimTime` | 0.15 | Fotograma (s) congelado de la animación de picado `EV_dive` |
-| `GlideAnimSpeed` | 1.0 | Velocidad de la animación `FALL_glide` al flotar (0 = congelada) |
+| `GlideAnimSpeed` | 0.0 | Velocidad de la animación `FALL_glide` al flotar (0 = congelada) |
 
 ## Compilar (Linux)
 

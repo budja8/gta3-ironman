@@ -91,7 +91,10 @@ void ApplyFlight(uintptr_t ped) {
     uint8_t& phys = Ref<uint8_t>(ped + PHYS_Flags);
     if (g_out.landed || g_out.cancelled) {
         phys |= PHYS_bAffectedByGravity;
-        Log(g_out.landed ? "aterrizaje" : "vuelo cancelado");
+        if (g_out.landed) Log("aterrizaje");
+        else Log("vuelo cancelado: estado=%d salud=%.0f vehiculo=%d cinematica=%d controlesOff=%d",
+                 Ref<int>(ped + PED_State), Ref<float>(ped + PED_Health), Ref<uint8_t>(ped + PED_InVehicle),
+                 Ref<uint8_t>(CutsceneRunning_addr), Ref<uint8_t>(Pad0() + PAD_DisablePlayerControls));
     }
     if (!g_out.controlFlight) return;
     if (g_out.tookOff) Log("despegue");
@@ -119,6 +122,9 @@ void __fastcall HookProcessControl(void* self, void* /*edx*/) {
         if (g_out.tookOff || g_safeHealth <= 0) g_safeHealth = health;
         if (health > g_safeHealth) g_safeHealth = health;   // botiquines sí suman
         if (health < g_safeHealth) health = g_safeHealth;
+        // El daño por choque se aplica dentro de ProcessControl a partir de este impulso y puede
+        // matar en el acto (estado DIE) antes de que restauremos la salud: se anula antes.
+        Ref<float>(ped + PHYS_DamageImpulse) = 0.0f;
     } else {
         g_safeHealth = 0;
     }
