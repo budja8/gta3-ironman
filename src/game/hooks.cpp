@@ -92,7 +92,7 @@ void ApplyFlight(uintptr_t ped) {
     if (!g_out.controlFlight) return;
     if (g_out.tookOff) Log("despegue");
 
-    phys &= ~PHYS_bAffectedByGravity;
+    phys &= ~(PHYS_bAffectedByGravity | PHYS_bIsInWater);   // sin gravedad; la cámara no cree que nadamos
     Ref<uint8_t>(ped + PED_Flags1) &= ~(PED_bIsInTheAir | PED_bIsLanding);
     int& st = Ref<int>(ped + PED_State);
     if (st == PEDSTATE_JUMP || st == PEDSTATE_FALL || st == PEDSTATE_GETUP) st = PEDSTATE_IDLE;

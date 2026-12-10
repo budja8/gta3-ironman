@@ -9,16 +9,16 @@ FlightConfig DefaultConfig() {
     c.enabled = true;
     c.takeoffHoldTime = 0.4f;
     c.powerSteps = 10;
-    c.maxSpeed = 50.0f;
+    c.maxSpeed = 80.0f;
     c.verticalSpeed = 8.0f;
-    c.acceleration = 3.0f;
+    c.acceleration = 4.0f;
     c.maxTiltDeg = 80.0f;
     c.tiltRate = 4.0f;
     c.diveThreshold = 0.6f;
     c.minFlightTime = 0.5f;
     c.landingGraceTime = 1.0f;
     c.descendKey = 0xA2;
-    c.waterMargin = 1.0f;
+    c.waterMargin = 2.0f;
     c.log = true;
     return c;
 }

@@ -41,6 +41,7 @@ constexpr int ENT_RwClump         = 0x4C;   // psdk CEntity.h
 constexpr int PHYS_MoveSpeed      = 0x78;   // psdk CPhysical.h (CVector, unidades / paso de 1/50 s)
 constexpr int PHYS_Flags          = 0x122;  // psdk CPhysical.h: bit0 bIsHeavy, bit1 bAffectedByGravity, bit3 bIsInWater
 constexpr uint8_t PHYS_bAffectedByGravity = 1 << 1;
+constexpr uint8_t PHYS_bIsInWater         = 1 << 3;
 constexpr int PED_Flags0          = 0x154;  // psdk CPed.h: bit0 bIsStanding, bit1 bWasStanding
 constexpr int PED_Flags1          = 0x155;  // psdk CPed.h: bit3 bIsInTheAir, bit4 bIsLanding
 constexpr uint8_t PED_bIsStanding = 1 << 0;

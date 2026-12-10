@@ -222,7 +222,7 @@ TEST(FullPowerFollowsCamera) {
     FlightInput i = In();
     i.camForward = {1, 0, -0.5f};
     RunResult r = Run(s, i, 250);           // 5 s
-    CHECK_NEAR(r.last.velocity.x, 50.0, 0.5);
+    CHECK_NEAR(r.last.velocity.x, DefaultConfig().maxSpeed, 0.5);
     CHECK_NEAR(r.last.velocity.y, 0.0, 0.5);
     CHECK_NEAR(r.last.velocity.z, 0.0, 0.5);
     CHECK(r.last.pose == Pose::Dive);
@@ -241,7 +241,7 @@ TEST(SmoothAcceleration) {
     SetPower(s, 10);
     s.velocity = {0, 0, 0};
     RunResult r = Run(s, In(), 1);
-    CHECK(r.last.velocity.LengthXY() < 50.0 * 0.1);
+    CHECK(r.last.velocity.LengthXY() < DefaultConfig().maxSpeed * 0.1);
     CHECK(r.last.velocity.LengthXY() > 0);
 }
 
@@ -250,7 +250,7 @@ TEST(HalfPowerBelowDiveThreshold) {
     TakeOff(s);
     SetPower(s, 5);
     RunResult r = Run(s, In(), 250);
-    CHECK_NEAR(r.last.velocity.LengthXY(), 25.0, 0.5);
+    CHECK_NEAR(r.last.velocity.LengthXY(), DefaultConfig().maxSpeed / 2, 0.5);
     CHECK(r.last.pose == Pose::Hover);
     CHECK_NEAR(r.last.tiltDeg, 40.0, 1.0);
 }
@@ -264,7 +264,7 @@ TEST(VerticalCameraKeepsPreviousDirection) {
     Run(s, i, 250);
     i.camForward = {0, 0, -1};              // mirando recto hacia abajo
     RunResult r = Run(s, i, 50);
-    CHECK_NEAR(r.last.velocity.x, 50.0, 0.5);
+    CHECK_NEAR(r.last.velocity.x, DefaultConfig().maxSpeed, 0.5);
     CHECK(r.last.velocity.x == r.last.velocity.x);   // sin NaN
 }
 
@@ -284,7 +284,7 @@ TEST(WaterFloorClampsDescent) {
     FlightInput i = In();
     i.descendHeld = true;
     Run(s, i, 50);                          // ya bajando
-    i.pedZ = 1.05f;                         // a 5 cm del límite (agua + 1 m)
+    i.pedZ = DefaultConfig().waterMargin + 0.05f;   // a 5 cm del límite
     i.waterLevel = 0;
     RunResult r = Run(s, i, 1);
     CHECK(r.last.velocity.z >= 0);
