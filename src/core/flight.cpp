@@ -67,10 +67,14 @@ FlightOutput FlightStep(FlightState& s, const FlightInput& in, const FlightConfi
     else if (in.descendHeld && !in.jumpHeld) targetZ = -c.verticalSpeed;
 
     if (in.onGround && targetZ <= 0 && s.flightTime >= c.minFlightTime) {
+        const float impact = s.velocity.Length();
+        const float range = std::max(1e-3f, c.maxSpeed - c.safeLandingSpeed);
+        const float damage = std::max(0.0f, impact - c.safeLandingSpeed) / range * c.landingDamageAtMax;
         EnterOnFoot(s);
         s.graceTime = c.landingGraceTime;
         FlightOutput o = OnFootOutput(s, in);
         o.landed = true;
+        o.landingDamage = damage;
         return o;
     }
 

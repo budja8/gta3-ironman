@@ -22,6 +22,9 @@ using ProcessControlFn = void(__thiscall*)(void*);
 ProcessControlFn g_origProcessControl = nullptr;
 ProcessControlFn g_origPreRender = nullptr;   // misma firma: thiscall void(void)
 Pose g_prevPose = Pose::None;
+using InflictDamageFn = bool(__thiscall*)(void*, void*, int, float, int, uint8_t);
+InflictDamageFn g_origInflictDamage = nullptr;
+bool g_allowDamage = false;   // true mientras aplicamos nuestro propio daño de aterrizaje
 bool g_wasTilted = false;
 float g_safeHealth = 0;
 
@@ -91,6 +94,14 @@ void ApplyFlight(uintptr_t ped) {
     uint8_t& phys = Ref<uint8_t>(ped + PHYS_Flags);
     if (g_out.landed || g_out.cancelled) {
         phys |= PHYS_bAffectedByGravity;
+        if (g_out.landed) MoveSpeed(ped) = {0, 0, 0};   // frenar al tocar suelo
+        if (g_out.landed && g_out.landingDamage > 0 && g_origInflictDamage) {
+            g_allowDamage = true;
+            g_origInflictDamage(reinterpret_cast<void*>(ped), nullptr, WEAPONTYPE_FALL, g_out.landingDamage, 0, 0);
+            g_allowDamage = false;
+            g_safeHealth = Ref<float>(ped + PED_Health);   // la gracia no deshace este daño
+            Log("aterrizaje fuerte: daño %.0f, salud %.0f", g_out.landingDamage, g_safeHealth);
+        }
         if (g_out.landed) Log("aterrizaje");
         else Log("vuelo cancelado: estado=%d salud=%.0f vehiculo=%d cinematica=%d controlesOff=%d",
                  Ref<int>(ped + PED_State), Ref<float>(ped + PED_Health), Ref<uint8_t>(ped + PED_InVehicle),
@@ -137,6 +148,13 @@ void __fastcall HookProcessControl(void* self, void* /*edx*/) {
     g_prevPose = g_out.pose;
 }
 
+bool __fastcall HookInflictDamage(void* self, void* /*edx*/, void* by, int type, float damage, int piece,
+                                  uint8_t dir) {
+    if (!g_allowDamage && g_out.invulnerable && reinterpret_cast<uintptr_t>(self) == FindPlayerPed())
+        return false;
+    return g_origInflictDamage(self, by, type, damage, piece, dir);
+}
+
 void __fastcall HookPreRender(void* self, void* /*edx*/) {
     g_origPreRender(self);
     const uintptr_t ped = reinterpret_cast<uintptr_t>(self);
@@ -158,6 +176,9 @@ void InstallHooks(const FlightConfig& cfg) {
         PatchVtable(CPlayerPed_vtable + VT_ProcessControl * 4, reinterpret_cast<void*>(&HookProcessControl)));
     g_origPreRender = reinterpret_cast<ProcessControlFn>(
         PatchVtable(CPlayerPed_vtable + VT_PreRender * 4, reinterpret_cast<void*>(&HookPreRender)));
+    g_origInflictDamage = reinterpret_cast<InflictDamageFn>(DetourFunction(
+        InflictDamage_addr, InflictDamage_prologue, 6, reinterpret_cast<void*>(&HookInflictDamage)));
+    if (!g_origInflictDamage) Log("AVISO: no se pudo enganchar InflictDamage (prólogo inesperado)");
     Log("hooks instalados (ProcessControl %p, PreRender %p)", reinterpret_cast<void*>(g_origProcessControl),
         reinterpret_cast<void*>(g_origPreRender));
 }

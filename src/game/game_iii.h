@@ -12,6 +12,9 @@ namespace gta {
 constexpr uintptr_t FindPlayerPed_addr      = 0x4A1150; // psdk common.cpp
 constexpr uintptr_t BlendAnimation_addr     = 0x403710; // psdk CAnimManager.cpp (cdecl: clump, group, anim, delta)
 constexpr uintptr_t GetWaterLevel_addr      = 0x555440; // asm: cdecl bool (x, y, z, float* out, bool); 5 llamadas
+constexpr uintptr_t InflictDamage_addr     = 0x4EA420; // psdk CPed.cpp (thiscall bool: by, type, damage, piece, dir); 21 llamadas
+constexpr uint8_t   InflictDamage_prologue[6] = {0xD9, 0x05, 0xB8, 0x9A, 0x5F, 0x00}; // asm: flds [0x5F9AB8]
+constexpr int       WEAPONTYPE_FALL         = 21;       // psdk enums/eWeaponType.h
 constexpr uintptr_t CPlayerPed_vtable       = 0x5FA500; // psdk CPlayerPed.h VTABLE_DESC
 constexpr int       VT_ProcessControl       = 8;        // psdk CEntity.h orden; asm: slot = 0x4EFD90 (CPlayerPed::ProcessControl)
 constexpr int       VT_PreRender            = 12;       // asm: slot = 0x4CFDD0 (CPed::PreRender)

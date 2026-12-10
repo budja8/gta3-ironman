@@ -22,6 +22,8 @@ FlightConfig DefaultConfig() {
     c.log = true;
     c.diveAnimTime = 0.15f;
     c.glideAnimSpeed = 0.0f;
+    c.safeLandingSpeed = 15.0f;
+    c.landingDamageAtMax = 100.0f;
     return c;
 }
 
@@ -94,6 +96,8 @@ FlightConfig ParseConfig(const std::string& iniText) {
         else if (key == "landinggracetime") SetFloat(val, c.landingGraceTime, 0, false);
         else if (key == "watermargin") SetFloat(val, c.waterMargin, 0, false);
         else if (key == "diveanimtime") SetFloat(val, c.diveAnimTime, 0, false);
+        else if (key == "safelandingspeed") SetFloat(val, c.safeLandingSpeed, 0, false);
+        else if (key == "landingdamageatmax") SetFloat(val, c.landingDamageAtMax, 0, false);
         else if (key == "glideanimspeed") SetFloat(val, c.glideAnimSpeed, 0, false);
     }
     return c;

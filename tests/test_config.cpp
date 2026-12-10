@@ -69,3 +69,12 @@ TEST(PoseKeys) {
     CHECK_NEAR(b.diveAnimTime, 0.15, 1e-6);
     CHECK_NEAR(b.glideAnimSpeed, 0.0, 1e-6);
 }
+
+TEST(LandingDamageKeys) {
+    FlightConfig d = DefaultConfig();
+    CHECK_NEAR(d.safeLandingSpeed, 15.0, 1e-6);
+    CHECK_NEAR(d.landingDamageAtMax, 100.0, 1e-6);
+    FlightConfig c = ParseConfig("[Flight]\nSafeLandingSpeed=20\nLandingDamageAtMax=0\n");
+    CHECK_NEAR(c.safeLandingSpeed, 20.0, 1e-6);
+    CHECK_NEAR(c.landingDamageAtMax, 0.0, 1e-6);
+}

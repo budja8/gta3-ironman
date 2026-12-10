@@ -306,3 +306,46 @@ TEST(LargeDtIsClamped) {
     CHECK_NEAR(oa.velocity.y, ob.velocity.y, 1e-4);
     CHECK_NEAR(oa.tiltDeg, ob.tiltDeg, 1e-4);
 }
+
+// ---- Daño por aterrizaje según velocidad ----
+
+namespace {
+FlightOutput LandAt(Vec3 velocity) {
+    FlightState s;
+    TakeOff(s);
+    Run(s, In(), 30);
+    s.velocity = velocity;
+    FlightInput ground = In();
+    ground.onGround = true;
+    return FlightStep(s, ground, DefaultConfig());
+}
+}  // namespace
+
+TEST(SlowLandingNoDamage) {
+    FlightOutput o = LandAt({0, 0, -8});
+    CHECK(o.landed);
+    CHECK_NEAR(o.landingDamage, 0.0, 1e-6);
+}
+
+TEST(LandingDamageScalesWithSpeed) {
+    FlightOutput half = LandAt({47.5f, 0, 0});     // a mitad de camino entre 15 y 80
+    CHECK(half.landed);
+    CHECK_NEAR(half.landingDamage, 50.0, 0.5);
+    FlightOutput full = LandAt({0, 80, 0});
+    CHECK_NEAR(full.landingDamage, 100.0, 0.5);
+    FlightOutput diag = LandAt({30, 0, -40});      // |v| = 50, cuenta la velocidad total
+    CHECK_NEAR(diag.landingDamage, 100.0 * (50 - 15) / 65.0, 0.5);
+}
+
+TEST(NoLandingDamageOnOtherFrames) {
+    FlightState s;
+    TakeOff(s);
+    s.velocity = {80, 0, 0};
+    RunResult r = Run(s, In(), 5);
+    CHECK_NEAR(r.last.landingDamage, 0.0, 1e-6);
+    FlightInput cancel = In();
+    cancel.mustCancel = true;
+    r = Run(s, cancel, 1);
+    CHECK(r.cancelled == 1);
+    CHECK_NEAR(r.last.landingDamage, 0.0, 1e-6);
+}
