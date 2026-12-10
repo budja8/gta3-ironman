@@ -2,6 +2,11 @@
 #include <cstring>
 #include <string>
 #include "log.h"
+#include "hooks.h"
+#include "game_iii.h"
+#include "config.h"
+#include <fstream>
+#include <sstream>
 
 // Ruta del .asi sin extensión, p. ej. "...\scripts\IronmanFlight"
 static std::string ModuleBasePath(HMODULE mod) {
@@ -15,7 +20,7 @@ static std::string ModuleBasePath(HMODULE mod) {
 
 // fuente: plugin-sdk shared/GameVersion.cpp (GTA3 GAME_10EN)
 static bool IsGta3V10() {
-    return *reinterpret_cast<const unsigned int*>(0x5C1E70) == 0x53E58955u;
+    return *reinterpret_cast<const unsigned int*>(gta::GameVersionProbe_addr) == 0x53E58955u;
 }
 
 BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
@@ -29,6 +34,15 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
             return TRUE;
         }
         Log("gta3.exe 1.0 detectado");
+
+        std::ifstream f(base + ".ini");
+        std::stringstream ss;
+        if (f) ss << f.rdbuf();
+        else Log("no se encontró %s.ini, usando valores por defecto", base.c_str());
+        FlightConfig cfg = ParseConfig(ss.str());
+        Log("config: Enabled=%d MaxSpeed=%.1f PowerSteps=%d DescendKey=0x%X",
+            cfg.enabled, cfg.maxSpeed, cfg.powerSteps, cfg.descendKey);
+        InstallHooks(cfg);
     }
     return TRUE;
 }
