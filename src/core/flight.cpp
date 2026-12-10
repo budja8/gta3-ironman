@@ -22,7 +22,7 @@ static void EnterOnFoot(FlightState& s) {
 }
 
 FlightOutput FlightStep(FlightState& s, const FlightInput& in, const FlightConfig& c) {
-    const float dt = in.dt;
+    const float dt = std::clamp(in.dt, 0.0f, 0.1f);
 
     if (!c.enabled) {
         if (s.mode == FlightMode::Flying) EnterOnFoot(s);
@@ -74,16 +74,31 @@ FlightOutput FlightStep(FlightState& s, const FlightInput& in, const FlightConfi
         return o;
     }
 
+    // Dirección horizontal: la de la cámara, o la anterior si la cámara mira en vertical.
+    const float camXY = in.camForward.LengthXY();
+    if (camXY > 1e-3f) s.lastDir = {in.camForward.x / camXY, in.camForward.y / camXY, 0};
+
+    const float speed = c.maxSpeed * static_cast<float>(s.power) / static_cast<float>(c.powerSteps);
+    Vec3 target = s.lastDir * speed;
+    target.z = targetZ;
+
     const float k = std::min(1.0f, c.acceleration * dt);
-    Vec3 target{0, 0, targetZ};
     s.velocity = s.velocity + (target - s.velocity) * k;
+
+    // No bajar por debajo del agua + margen.
+    if (s.velocity.z < 0 && in.pedZ + s.velocity.z * dt < in.waterLevel + c.waterMargin)
+        s.velocity.z = 0;
+
+    const float hSpeed = s.velocity.LengthXY();
+    const float tiltTarget = c.maxTiltDeg * std::min(1.0f, hSpeed / c.maxSpeed);
+    s.tiltDeg += (tiltTarget - s.tiltDeg) * std::min(1.0f, c.tiltRate * dt);
 
     FlightOutput o{};
     o.controlFlight = true;
     o.velocity = s.velocity;
-    o.heading = HeadingFromDir(in.camForward);
+    o.heading = hSpeed > 0.5f ? HeadingFromDir(s.velocity) : HeadingFromDir(s.lastDir);
     o.tiltDeg = s.tiltDeg;
-    o.pose = Pose::Hover;
+    o.pose = hSpeed >= c.diveThreshold * c.maxSpeed ? Pose::Dive : Pose::Hover;
     o.suppressWheel = o.suppressFire = o.invulnerable = true;
     return o;
 }

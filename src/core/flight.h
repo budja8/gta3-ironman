@@ -23,6 +23,7 @@ struct FlightState {
     int   power = 0;
     Vec3  velocity{0, 0, 0};   // m/s, velocidad suavizada actual
     float tiltDeg = 0;
+    Vec3  lastDir{0, 1, 0};    // última dirección horizontal válida (unitaria)
 };
 
 struct FlightOutput {

@@ -195,3 +195,114 @@ TEST(DisabledDoesNothing) {
     CHECK(!r.last.controlFlight);
     CHECK(s.mode == FlightMode::OnFoot);
 }
+
+// ---- Task 4: movimiento, inclinación, pose ----
+
+namespace {
+void SetPower(FlightState& s, int p) {
+    FlightInput i = In();
+    i.wheelDelta = p >= 0 ? 1 : -1;
+    for (int k = 0; k < (p >= 0 ? p : -p); ++k) FlightStep(s, i, DefaultConfig());
+}
+}  // namespace
+
+TEST(ZeroPowerHovers) {
+    FlightState s;
+    TakeOff(s);
+    RunResult r = Run(s, In(), 100);
+    CHECK(r.last.velocity.LengthXY() < 0.01);
+    CHECK(r.last.pose == Pose::Hover);
+    CHECK_NEAR(r.last.tiltDeg, 0.0, 0.5);
+}
+
+TEST(FullPowerFollowsCamera) {
+    FlightState s;
+    TakeOff(s);
+    SetPower(s, 10);
+    FlightInput i = In();
+    i.camForward = {1, 0, -0.5f};
+    RunResult r = Run(s, i, 250);           // 5 s
+    CHECK_NEAR(r.last.velocity.x, 50.0, 0.5);
+    CHECK_NEAR(r.last.velocity.y, 0.0, 0.5);
+    CHECK_NEAR(r.last.velocity.z, 0.0, 0.5);
+    CHECK(r.last.pose == Pose::Dive);
+    CHECK_NEAR(r.last.tiltDeg, 80.0, 1.0);
+    CHECK_NEAR(r.last.heading, HeadingFromDir({1, 0, 0}), 0.01);
+}
+
+TEST(HeadingMatchesDirection) {
+    CHECK_NEAR(HeadingFromDir({0, 1, 0}), 0.0, 1e-6);
+    CHECK_NEAR(HeadingFromDir({-1, 0, 0}), 3.14159265 / 2, 1e-5);
+}
+
+TEST(SmoothAcceleration) {
+    FlightState s;
+    TakeOff(s);
+    SetPower(s, 10);
+    s.velocity = {0, 0, 0};
+    RunResult r = Run(s, In(), 1);
+    CHECK(r.last.velocity.LengthXY() < 50.0 * 0.1);
+    CHECK(r.last.velocity.LengthXY() > 0);
+}
+
+TEST(HalfPowerBelowDiveThreshold) {
+    FlightState s;
+    TakeOff(s);
+    SetPower(s, 5);
+    RunResult r = Run(s, In(), 250);
+    CHECK_NEAR(r.last.velocity.LengthXY(), 25.0, 0.5);
+    CHECK(r.last.pose == Pose::Hover);
+    CHECK_NEAR(r.last.tiltDeg, 40.0, 1.0);
+}
+
+TEST(VerticalCameraKeepsPreviousDirection) {
+    FlightState s;
+    TakeOff(s);
+    SetPower(s, 10);
+    FlightInput i = In();
+    i.camForward = {1, 0, 0};
+    Run(s, i, 250);
+    i.camForward = {0, 0, -1};              // mirando recto hacia abajo
+    RunResult r = Run(s, i, 50);
+    CHECK_NEAR(r.last.velocity.x, 50.0, 0.5);
+    CHECK(r.last.velocity.x == r.last.velocity.x);   // sin NaN
+}
+
+TEST(BothVerticalKeysCancel) {
+    FlightState s;
+    TakeOff(s);
+    FlightInput i = In();
+    i.jumpHeld = true;
+    i.descendHeld = true;
+    RunResult r = Run(s, i, 150);
+    CHECK_NEAR(r.last.velocity.z, 0.0, 0.05);
+}
+
+TEST(WaterFloorClampsDescent) {
+    FlightState s;
+    TakeOff(s);
+    FlightInput i = In();
+    i.descendHeld = true;
+    Run(s, i, 50);                          // ya bajando
+    i.pedZ = 1.05f;                         // a 5 cm del límite (agua + 1 m)
+    i.waterLevel = 0;
+    RunResult r = Run(s, i, 1);
+    CHECK(r.last.velocity.z >= 0);
+}
+
+TEST(LargeDtIsClamped) {
+    FlightState a, b;
+    TakeOff(a);
+    TakeOff(b);
+    SetPower(a, 10);
+    SetPower(b, 10);
+    a.velocity = b.velocity = {0, 0, 0};
+    FlightInput big = In();
+    big.dt = 2.0f;
+    FlightInput clamp = In();
+    clamp.dt = 0.1f;
+    FlightOutput oa = FlightStep(a, big, DefaultConfig());
+    FlightOutput ob = FlightStep(b, clamp, DefaultConfig());
+    CHECK_NEAR(oa.velocity.y, ob.velocity.y, 1e-4);
+    CHECK_NEAR(oa.tiltDeg, ob.tiltDeg, 1e-4);
+}
