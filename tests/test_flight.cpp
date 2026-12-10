@@ -349,3 +349,39 @@ TEST(NoLandingDamageOnOtherFrames) {
     CHECK(r.cancelled == 1);
     CHECK_NEAR(r.last.landingDamage, 0.0, 1e-6);
 }
+
+// ---- Revisión final: Ctrl mantenido al aterrizar no debe disparar ----
+
+TEST(FireSuppressedAfterLandingUntilDescendReleased) {
+    FlightState s;
+    TakeOff(s);
+    Run(s, In(), 30);
+    FlightInput land = In();
+    land.onGround = true;
+    land.descendHeld = true;                 // aterriza bajando con Ctrl
+    RunResult r = Run(s, land, 1);
+    CHECK(r.landed == 1);
+    CHECK(r.last.suppressFire);
+    r = Run(s, land, 100);                   // sigue con Ctrl pulsado 2 s, ya a pie
+    CHECK(r.last.suppressFire);
+    FlightInput release = In();
+    release.onGround = true;
+    r = Run(s, release, 1);                  // suelta Ctrl
+    CHECK(!r.last.suppressFire);
+    r = Run(s, land, 1);                     // vuelve a pulsarlo: ahora sí dispara
+    CHECK(!r.last.suppressFire);
+}
+
+TEST(FireSuppressedAfterCancelUntilDescendReleased) {
+    FlightState s;
+    TakeOff(s);
+    FlightInput i = In();
+    i.descendHeld = true;
+    i.mustCancel = true;
+    RunResult r = Run(s, i, 1);
+    CHECK(r.cancelled == 1);
+    CHECK(r.last.suppressFire);
+    i.descendHeld = false;
+    r = Run(s, i, 1);
+    CHECK(!r.last.suppressFire);
+}

@@ -9,6 +9,7 @@ static FlightOutput OnFootOutput(const FlightState& s, const FlightInput& in) {
     o.heading = HeadingFromDir(in.camForward);
     o.pose = Pose::None;
     o.invulnerable = s.graceTime > 0;
+    o.suppressFire = s.fireLatch;
     return o;
 }
 
@@ -27,11 +28,13 @@ FlightOutput FlightStep(FlightState& s, const FlightInput& in, const FlightConfi
     if (!c.enabled) {
         if (s.mode == FlightMode::Flying) EnterOnFoot(s);
         s.graceTime = 0;
+        s.fireLatch = false;
         return OnFootOutput(s, in);
     }
 
     if (s.mode == FlightMode::OnFoot) {
         s.graceTime = std::max(0.0f, s.graceTime - dt);
+        if (!in.descendHeld) s.fireLatch = false;
         if (in.mustCancel || !in.jumpHeld) {
             s.jumpHeldTime = 0;
             return OnFootOutput(s, in);
@@ -54,6 +57,7 @@ FlightOutput FlightStep(FlightState& s, const FlightInput& in, const FlightConfi
     if (in.mustCancel) {
         EnterOnFoot(s);
         s.graceTime = 0;
+        s.fireLatch = in.descendHeld;
         FlightOutput o = OnFootOutput(s, in);
         o.cancelled = true;
         return o;
@@ -72,6 +76,7 @@ FlightOutput FlightStep(FlightState& s, const FlightInput& in, const FlightConfi
         const float damage = std::max(0.0f, impact - c.safeLandingSpeed) / range * c.landingDamageAtMax;
         EnterOnFoot(s);
         s.graceTime = c.landingGraceTime;
+        s.fireLatch = in.descendHeld;
         FlightOutput o = OnFootOutput(s, in);
         o.landed = true;
         o.landingDamage = damage;

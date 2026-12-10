@@ -122,6 +122,18 @@ void __fastcall HookProcessControl(void* self, void* /*edx*/) {
     const uintptr_t ped = reinterpret_cast<uintptr_t>(self);
     if (ped != FindPlayerPed()) { g_origProcessControl(self); return; }
 
+    // Cargar partida / nueva partida crea otro CPlayerPed: no heredar el vuelo del anterior.
+    static uintptr_t lastPed = 0;
+    if (ped != lastPed) {
+        if (lastPed) Log("nuevo jugador: estado de vuelo reiniciado");
+        lastPed = ped;
+        g_state = FlightState{};
+        g_out = FlightOutput{};
+        g_safeHealth = 0;
+        g_prevPose = Pose::None;
+        g_wasTilted = false;
+    }
+
     const FlightInput in = ReadInput(ped);
     static bool loggedDescend = false;
     if (in.descendHeld && !loggedDescend) { loggedDescend = true; Log("tecla de bajar detectada"); }
