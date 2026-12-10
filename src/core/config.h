@@ -16,6 +16,8 @@ struct FlightConfig {
     int   descendKey;        // código VK
     float waterMargin;       // m
     bool  log;
+    float diveAnimTime;      // s: fotograma congelado de EV_dive
+    float glideAnimSpeed;    // velocidad de FALL_glide (0 = congelada)
 };
 
 FlightConfig DefaultConfig();

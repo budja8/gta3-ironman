@@ -20,6 +20,8 @@ FlightConfig DefaultConfig() {
     c.descendKey = 0xA2;
     c.waterMargin = 2.0f;
     c.log = true;
+    c.diveAnimTime = 0.15f;
+    c.glideAnimSpeed = 1.0f;
     return c;
 }
 
@@ -91,6 +93,8 @@ FlightConfig ParseConfig(const std::string& iniText) {
         else if (key == "minflighttime") SetFloat(val, c.minFlightTime, 0, false);
         else if (key == "landinggracetime") SetFloat(val, c.landingGraceTime, 0, false);
         else if (key == "watermargin") SetFloat(val, c.waterMargin, 0, false);
+        else if (key == "diveanimtime") SetFloat(val, c.diveAnimTime, 0, false);
+        else if (key == "glideanimspeed") SetFloat(val, c.glideAnimSpeed, 0, false);
     }
     return c;
 }

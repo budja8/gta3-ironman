@@ -1,6 +1,7 @@
 #include "hooks.h"
 #include <windows.h>
 #include <cmath>
+#include "anim.h"
 #include "flight.h"
 #include "game_iii.h"
 #include "log.h"
@@ -19,6 +20,9 @@ constexpr int CS_LeftStickX = 0x0, CS_LeftStickY = 0x2;                    // ps
 FlightConfig g_cfg;
 using ProcessControlFn = void(__thiscall*)(void*);
 ProcessControlFn g_origProcessControl = nullptr;
+ProcessControlFn g_origPreRender = nullptr;   // misma firma: thiscall void(void)
+Pose g_prevPose = Pose::None;
+bool g_wasTilted = false;
 float g_safeHealth = 0;
 
 bool IsCancelState(int st) {
@@ -123,6 +127,21 @@ void __fastcall HookProcessControl(void* self, void* /*edx*/) {
 
     if (g_out.invulnerable && health < g_safeHealth) health = g_safeHealth;
     ApplyFlight(ped);
+    ApplyPose(ped, g_out.pose, g_prevPose, g_cfg);
+    g_prevPose = g_out.pose;
+}
+
+void __fastcall HookPreRender(void* self, void* /*edx*/) {
+    g_origPreRender(self);
+    const uintptr_t ped = reinterpret_cast<uintptr_t>(self);
+    if (ped != FindPlayerPed()) return;
+    if (g_out.controlFlight && g_out.tiltDeg > 0.1f) {
+        ApplyVisualTilt(ped, g_out.tiltDeg);
+        g_wasTilted = true;
+    } else if (g_wasTilted) {
+        ApplyVisualTilt(ped, 0.0f);   // devuelve el dibujo a vertical una vez
+        g_wasTilted = false;
+    }
 }
 
 }  // namespace
@@ -131,5 +150,8 @@ void InstallHooks(const FlightConfig& cfg) {
     g_cfg = cfg;
     g_origProcessControl = reinterpret_cast<ProcessControlFn>(
         PatchVtable(CPlayerPed_vtable + VT_ProcessControl * 4, reinterpret_cast<void*>(&HookProcessControl)));
-    Log("hook ProcessControl instalado (original %p)", reinterpret_cast<void*>(g_origProcessControl));
+    g_origPreRender = reinterpret_cast<ProcessControlFn>(
+        PatchVtable(CPlayerPed_vtable + VT_PreRender * 4, reinterpret_cast<void*>(&HookPreRender)));
+    Log("hooks instalados (ProcessControl %p, PreRender %p)", reinterpret_cast<void*>(g_origProcessControl),
+        reinterpret_cast<void*>(g_origPreRender));
 }

@@ -75,7 +75,11 @@ constexpr int ANIM_FALL_GLIDE = 152;
 constexpr int ANIM_EV_DIVE    = 156;
 constexpr int ASSOC_Speed       = 0x24;   // psdk CAnimBlendAssociation.h m_fSpeed
 constexpr int ASSOC_CurrentTime = 0x20;
-constexpr int ASSOC_Flags       = 0x30;
+constexpr int ASSOC_Flags       = 0x30;   // int
+constexpr int ASSOC_REPEAT      = 0x2;    // psdk CAnimBlendAssociation.h
+constexpr uintptr_t AssocSetCurrentTime_addr = 0x401700; // psdk CAnimBlendAssociation.cpp (thiscall, float)
+constexpr uintptr_t MatrixUpdateRW_addr      = 0x4B8EC0; // psdk CMatrix.cpp; asm: copia a m_pAttachMatrix (+0x40) y RwMatrixUpdate
+constexpr uintptr_t EntityUpdateRwFrame_addr = 0x474330; // psdk CEntity.cpp; asm: RwFrameUpdateObjects(clump->parent)
 
 // ---------------- Accesores ----------------
 inline uintptr_t FindPlayerPed() { return reinterpret_cast<uintptr_t (*)()>(FindPlayerPed_addr)(); }
@@ -102,6 +106,18 @@ inline float WaterLevelAt(Vec3 p) {
 inline void* BlendAnimation(void* clump, int group, int anim, float delta) {
     using Fn = void* (*)(void*, int, int, float);
     return reinterpret_cast<Fn>(BlendAnimation_addr)(clump, group, anim, delta);
+}
+
+inline void AssocSetCurrentTime(uintptr_t assoc, float t) {
+    reinterpret_cast<void(__thiscall*)(void*, float)>(AssocSetCurrentTime_addr)(reinterpret_cast<void*>(assoc), t);
+}
+
+inline void MatrixUpdateRW(uintptr_t matrix) {
+    reinterpret_cast<void(__thiscall*)(void*)>(MatrixUpdateRW_addr)(reinterpret_cast<void*>(matrix));
+}
+
+inline void EntityUpdateRwFrame(uintptr_t ent) {
+    reinterpret_cast<void(__thiscall*)(void*)>(EntityUpdateRwFrame_addr)(reinterpret_cast<void*>(ent));
 }
 
 }  // namespace gta
