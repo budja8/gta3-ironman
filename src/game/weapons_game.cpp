@@ -10,7 +10,6 @@ using namespace gta;
 
 namespace {
 
-struct ColPoint { Vec3 point; uint8_t rest[0x28 - sizeof(Vec3)]; };              // psdk CColPoint.h
 struct Weapon { int type, state, clip, total; unsigned timer; uint8_t rest[4]; }; // psdk CWeapon.h
 static_assert(sizeof(ColPoint) == 0x28 && sizeof(Weapon) == WEAPON_Size, "tamaños del juego");
 
@@ -18,11 +17,14 @@ constexpr float kMuzzleClearance = 1.5f;   // m por delante de la mano donde nac
 
 WeaponsState g_weapons;
 ArmState g_arms;
+bool g_beam = false;                       // el rayo del pecho ocupa la puntería
 bool g_allowed = false;
 Vec3 g_aimDir{0, 1, 0};
 uintptr_t g_soundPed = 0;                  // jugador cuya ranura 0 está cambiada para el sonido
 
 void* P(uintptr_t a) { return reinterpret_cast<void*>(a); }
+
+}  // namespace
 
 bool LineOfSight(uintptr_t ped, Vec3 from, Vec3 to, ColPoint& hit, void*& entity) {
     using Fn = bool (*)(const Vec3&, const Vec3&, ColPoint&, void*&, bool, bool, bool, bool, bool, bool, bool);
@@ -55,18 +57,13 @@ Vec3 AimPoint(uintptr_t ped, const FlightConfig& cfg, Vec3 dir) {
 }
 
 // Las matrices de los huesos son del último dibujo: se usa su posición relativa al cuerpo.
-Vec3 HandPos(uintptr_t ped, bool left) {
+Vec3 BonePos(uintptr_t ped, const char* bone) {
     void* clump = Ref<void*>(ped + ENT_RwClump);
-    void* hand = clump ? FindBoneAtomic(clump, left ? "slhand" : "srhand") : nullptr;
-    if (!hand) return PedPos(ped) + Vec3{0, 0, 0.4f};
-    const uintptr_t handFrame = Ref<uintptr_t>(reinterpret_cast<uintptr_t>(hand) + ATOMIC_Frame);
+    void* atomic = clump ? FindBoneAtomic(clump, bone) : nullptr;
+    if (!atomic) return PedPos(ped) + Vec3{0, 0, 0.4f};
+    const uintptr_t frame = Ref<uintptr_t>(reinterpret_cast<uintptr_t>(atomic) + ATOMIC_Frame);
     const uintptr_t root = Ref<uintptr_t>(reinterpret_cast<uintptr_t>(clump) + CLUMP_Frame);
-    return PedPos(ped) + (Ref<Vec3>(handFrame + FRAME_LtmPos) - Ref<Vec3>(root + FRAME_LtmPos));
-}
-
-void Flash(Vec3 pos) {
-    FxParticle(PARTICLE_Gunflash, pos, {0, 0, 0}, 0, 0);
-    FxLight(pos, 5.0f, 1.0f, 0.8f, 0.0f);
+    return PedPos(ped) + (Ref<Vec3>(frame + FRAME_LtmPos) - Ref<Vec3>(root + FRAME_LtmPos));
 }
 
 // El audio elige la muestra según el arma en la mano, más tarde en este mismo frame.
@@ -81,8 +78,22 @@ void ShotSound(uintptr_t ped, int weaponType) {
         EVENT_Gunshot, EVENT_EntityPed, P(ped), P(ped), 2000);
 }
 
+void BulletImpact(uintptr_t ped, void* victim, Vec3 from, Vec3 to, ColPoint& hit, Vec3 dir) {
+    Weapon gun{WEAPONTYPE_M16, 0, 1, 1, 0, {}};
+    const Vec3 flat = Normalize({dir.x, dir.y, 0});
+    reinterpret_cast<void(__thiscall*)(Weapon*, void*, void*, Vec3*, Vec3*, ColPoint*, float, float)>(
+        DoBulletImpact_addr)(&gun, P(ped), victim, &from, &to, &hit, flat.x, flat.y);
+}
+
+namespace {
+
+void Flash(Vec3 pos) {
+    FxParticle(PARTICLE_Gunflash, pos, {0, 0, 0}, 0, 0);
+    FxLight(pos, 5.0f, 1.0f, 0.8f, 0.0f);
+}
+
 void FireBullet(uintptr_t ped, Vec3 target, bool left, const FlightConfig& cfg) {
-    const Vec3 hand = HandPos(ped, left), chest = PedPos(ped);
+    const Vec3 hand = BonePos(ped, left ? "slhand" : "srhand"), chest = PedPos(ped);
     Shot shot = GunShot(chest, hand, target, g_aimDir);
     ColPoint blocked;
     void* blocker;
@@ -93,10 +104,7 @@ void FireBullet(uintptr_t ped, Vec3 target, bool left, const FlightConfig& cfg) 
     ColPoint hit{};
     void* victim = nullptr;
     if (!LineOfSight(ped, from, to, hit, victim)) victim = nullptr;
-    Weapon gun{WEAPONTYPE_M16, 0, 1, 1, 0, {}};
-    const Vec3 flat = Normalize({dir.x, dir.y, 0});
-    reinterpret_cast<void(__thiscall*)(Weapon*, void*, void*, Vec3*, Vec3*, ColPoint*, float, float)>(
-        DoBulletImpact_addr)(&gun, P(ped), victim, &from, &to, &hit, flat.x, flat.y);
+    BulletImpact(ped, victim, from, to, hit, dir);
     Flash(hand);
     ShotSound(ped, WEAPONTYPE_M16);
 }
@@ -111,7 +119,7 @@ bool MissileModelReady() {
 
 void FireMissile(uintptr_t ped, Vec3 target, const FlightConfig& cfg) {
     // Sale del dorso del antebrazo: algo detrás de la muñeca y por encima del brazo.
-    const Vec3 wrist = HandPos(ped, false);
+    const Vec3 wrist = BonePos(ped, "srhand");
     const Vec3 aim = Normalize(target - wrist);
     const Vec3 muzzle = wrist - aim * 0.12f + Normalize(Cross(Cross(aim, {0, 0, 1}), aim)) * 0.10f;
     const Vec3 dir = Normalize(target - muzzle);
@@ -162,7 +170,7 @@ void WeaponsRestoreSlot() {
 bool WeaponsAllowed() { return g_allowed; }
 
 bool WeaponsAiming(Vec3* dir) {
-    const bool aiming = g_allowed && ArmsAiming(g_arms);
+    const bool aiming = g_allowed && (g_beam || ArmsAiming(g_arms));
     if (aiming && dir) *dir = g_aimDir;
     return aiming;
 }
@@ -171,8 +179,10 @@ Vec3 WeaponsAimDir() { return g_aimDir; }
 
 const ArmState& WeaponsArms() { return g_arms; }
 
-void WeaponsUpdate(uintptr_t ped, const FlightConfig& cfg, bool allowed) {
-    g_allowed = allowed;
+void WeaponsUpdate(uintptr_t ped, const FlightConfig& cfg, bool allowed, bool beamBusy) {
+    g_allowed = allowed;          // la mira se ve también durante el rayo
+    g_beam = beamBusy;
+    allowed = allowed && !beamBusy;
     WeaponsInput in{};
     in.dt = TimeStepSeconds();
     in.gunHeld = Ref<uint8_t>(MouseNew_addr + MOUSE_Lmb) != 0;

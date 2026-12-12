@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <cmath>
 #include "anim.h"
+#include "beam_game.h"
 #include "flight.h"
 #include "game_iii.h"
 #include "log.h"
@@ -75,6 +76,7 @@ void SuppressPad(uintptr_t ped, const FlightInput& in) {
         PadButton(CS_LeftShoulder2) = 0;    // cambio de arma
         PadButton(CS_RightShoulder2) = 0;
         PadButton(CS_RightShoulder1) = 0;   // apuntar
+        PadButton(CS_ShockButtonR) = 0;     // mirar atrás: ese clic es el rayo del pecho
     }
     if (suit || (g_out.suppressFire && in.descendHeld)) PadButton(FireButtonOffset()) = 0;
     if (g_out.controlFlight) {
@@ -191,7 +193,9 @@ void __fastcall HookProcessControl(void* self, void* /*edx*/) {
     ApplyPose(ped, g_out.pose, g_prevPose, g_cfg);
     g_prevPose = g_out.pose;
     // Con el estado ya actualizado: este frame pudo morir o empezar a subir a un coche.
-    WeaponsUpdate(ped, g_cfg, g_cfg.enabled && SuitOn() && !ReadInput(ped).mustCancel);
+    const bool canShoot = g_cfg.enabled && SuitOn() && !ReadInput(ped).mustCancel;
+    BeamUpdate(ped, g_cfg, canShoot);
+    WeaponsUpdate(ped, g_cfg, canShoot, BeamBusy());
     TurnToAim(ped);
 }
 
@@ -221,6 +225,7 @@ void __fastcall HookPreRender(void* self, void* /*edx*/) {
         g_wasTilted = false;
     }
     if (SuitOn() && !InVehicle(ped)) ApplyArmAim(ped, WeaponsAimDir(), WeaponsArms(), g_cfg);
+    BeamRender(ped);
     ThrustersRender(ped, g_cfg, g_out.controlFlight, g_out.velocity.Length() / g_cfg.maxSpeed);
 }
 
