@@ -44,6 +44,8 @@ constexpr int       CheatString_len         = 20;
 constexpr uintptr_t LoadClumpFile_addr      = 0x4767C0; // psdk CFileLoader::LoadAtomicFile2Return; asm: lee un clump
 constexpr uintptr_t ClumpForAllAtomics_addr = 0x59EDD0; // asm: recorre clump+8
 constexpr uintptr_t AtomicSetGeometry_addr  = 0x59EFA0; // asm: (atomic, geometry, flags), con conteo de referencias
+constexpr uintptr_t GeometryAddRef_addr     = 0x5ACF40; // asm: ++refCount (+0xE)
+constexpr uintptr_t GeometryDestroy_addr    = 0x5ACF50; // psdk RpGeometryDestroy; asm: --refCount y libera en 0
 constexpr uintptr_t FrameNodeName_addr      = 0x527150; // psdk NodeName.cpp
 constexpr uintptr_t PushCurrentTxd_addr     = 0x527900; // psdk CTxdStore.cpp
 constexpr uintptr_t PopCurrentTxd_addr      = 0x527910; // psdk CTxdStore.cpp
@@ -99,6 +101,7 @@ constexpr int CLUMP_Frame = 0x04, FRAME_LtmPos = 0x80; // RwObject.parent; RwFra
 constexpr uintptr_t HudDrawCall_addr  = 0x48E420;      // asm: call CHud::Draw (0x5052A0), tras la lógica y el audio
 constexpr uintptr_t DrawRect_addr     = 0x51F970;      // psdk CSprite2d::DrawRect(CRect const&, CRGBA const&)
 constexpr uintptr_t RsGlobal_addr     = 0x8F4360;      // psdk RenderWare.cpp: ancho +4, alto +8
+constexpr uintptr_t ReplayMode_addr   = 0x95CD5B;      // psdk CReplay::Mode; asm 0x5052E0: 1 = reproduciendo
 constexpr uintptr_t MenuActive_addr   = 0x8F59D8 + 0x111; // psdk CMenuManager.h m_bMenuActive
 
 // ---------------- CEntity / CPhysical / CPed ----------------
@@ -162,6 +165,7 @@ inline uintptr_t FindPlayerPed() { return reinterpret_cast<uintptr_t (*)()>(Find
 inline uintptr_t Pad0() { return Pads_addr; }
 inline int16_t& PadButton(int off) { return Ref<int16_t>(Pad0() + PAD_NewState + off); }
 
+inline bool ReplayPlaying() { return Ref<uint8_t>(ReplayMode_addr) == 1; }
 inline bool InVehicle(uintptr_t ped) { return Ref<uint8_t>(ped + PED_InVehicle) != 0; }
 inline void SetCurrentWeapon(uintptr_t ped, int type) {
     Ref<uint8_t>(ped + PED_SelectedWeapon) = static_cast<uint8_t>(type);

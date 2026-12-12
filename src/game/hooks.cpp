@@ -208,6 +208,10 @@ void __fastcall HookPreRender(void* self, void* /*edx*/) {
     g_origPreRender(self);
     const uintptr_t ped = reinterpret_cast<uintptr_t>(self);
     if (ped != FindPlayerPed()) return;
+    if (ReplayPlaying()) {   // la repetición trae su propia postura; solo se mantiene el aspecto
+        SuitKeepLook(ped);
+        return;
+    }
     if (g_out.controlFlight && g_out.tiltDeg > 0.1f) {
         ApplyVisualTilt(ped, g_out.tiltDeg);
         g_wasTilted = true;

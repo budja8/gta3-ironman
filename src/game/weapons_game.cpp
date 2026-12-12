@@ -84,8 +84,13 @@ void ShotSound(uintptr_t ped, int weaponType) {
 }
 
 void FireBullet(uintptr_t ped, Vec3 target, bool left, const FlightConfig& cfg) {
-    Vec3 from = HandPos(ped, left);
-    const Vec3 dir = Normalize(target - from);
+    const Vec3 hand = HandPos(ped, left), chest = PedPos(ped);
+    Shot shot = GunShot(chest, hand, target, g_aimDir);
+    ColPoint blocked;
+    void* blocker;
+    if (LineOfSight(ped, chest, hand, blocked, blocker)) shot = {chest, g_aimDir};   // la mano atraviesa algo
+    Vec3 from = shot.from;
+    const Vec3 dir = shot.dir;
     Vec3 to = from + dir * cfg.gunRange;   // algo más allá del punto, para que el rayo lo alcance
     ColPoint hit{};
     void* victim = nullptr;
@@ -94,7 +99,7 @@ void FireBullet(uintptr_t ped, Vec3 target, bool left, const FlightConfig& cfg) 
     const Vec3 flat = Normalize({dir.x, dir.y, 0});
     reinterpret_cast<void(__thiscall*)(Weapon*, void*, void*, Vec3*, Vec3*, ColPoint*, float, float)>(
         DoBulletImpact_addr)(&gun, P(ped), victim, &from, &to, &hit, flat.x, flat.y);
-    Flash(from);
+    Flash(hand);
     ShotSound(ped, WEAPONTYPE_M16);
 }
 

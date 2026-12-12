@@ -30,3 +30,7 @@ Vec3 CrosshairDir(Vec3 front, Vec3 up, float viewWindowY, float yFrac);
 
 // m/s. Suma la velocidad del jugador en la dirección de tiro: nunca alcanza a su misil.
 Vec3 MissileVelocity(Vec3 dir, Vec3 playerVel, float speed);
+
+// Origen y dirección de una bala. Si el blanco está más cerca que la mano, sale del pecho.
+struct Shot { Vec3 from, dir; };
+Shot GunShot(Vec3 chest, Vec3 hand, Vec3 target, Vec3 aimDir);

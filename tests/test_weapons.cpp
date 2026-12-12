@@ -131,3 +131,15 @@ TEST(HandRaiseKey) {
     CHECK_NEAR(ParseConfig("[Armor]\nHandRaise=120\n").handRaiseDeg, 80, 1e-6);
     CHECK_NEAR(ParseConfig("[Armor]\nHandRaise=-5\n").handRaiseDeg, 80, 1e-6);
 }
+
+TEST(PointBlankNeverFiresBackwards) {
+    const Vec3 chest{0, 0, 0}, hand{0.2f, 0.6f, 0.3f}, aim{0, 1, 0};
+    Shot far = GunShot(chest, hand, {0, 50, 1}, aim);
+    CHECK_NEAR(far.from.y, 0.6, 1e-6);                 // normal: sale de la mano
+    CHECK(far.dir.y > 0.99f);
+    for (float y : {0.3f, 0.6f, 0.7f}) {               // más cerca que la mano, o casi
+        Shot near = GunShot(chest, hand, {0, y, 0.4f}, aim);
+        CHECK_NEAR(near.from.Length(), 0, 1e-6);       // sale del pecho
+        CHECK_NEAR(near.dir.y, 1, 1e-6);
+    }
+}

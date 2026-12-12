@@ -44,3 +44,9 @@ Vec3 MissileVelocity(Vec3 dir, Vec3 playerVel, float speed) {
     const float along = dir.x * playerVel.x + dir.y * playerVel.y + dir.z * playerVel.z;
     return dir * (speed + std::max(0.0f, along));
 }
+
+Shot GunShot(Vec3 chest, Vec3 hand, Vec3 target, Vec3 aimDir) {
+    const float kMinGap = 0.2f;   // m
+    if (Dot(target - hand, aimDir) < kMinGap) return {chest, aimDir};
+    return {hand, Normalize(target - hand)};
+}

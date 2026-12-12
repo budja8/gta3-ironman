@@ -22,7 +22,7 @@ void Square(float cx, float cy, float half, Rgba color) {
 void HookHudDraw() {
     WeaponsRestoreSlot();   // el audio ya corrió: que el HUD vea el arma real
     g_origHudDraw();
-    if (!g_cfg.crosshair || !WeaponsAllowed() || Ref<uint8_t>(MenuActive_addr)) return;
+    if (!g_cfg.crosshair || !WeaponsAllowed() || Ref<uint8_t>(MenuActive_addr) || ReplayPlaying()) return;
     const uintptr_t ped = FindPlayerPed();
     if (!ped || InVehicle(ped)) return;
     const float w = static_cast<float>(Ref<int>(RsGlobal_addr + 4));
