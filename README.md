@@ -67,7 +67,8 @@ Los disparos van al punto blanco de la pantalla y la munición es infinita. Tus 
 no te quitan vida mientras llevas la armadura; a pie, el resto del daño es el normal. Disparar a
 gente y coches da estrellas, como con cualquier arma. Con la armadura no se usan las armas normales,
 y dentro de un vehículo no hay disparos de armadura. Mientras carga o dispara el rayo no salen balas
-ni misiles. Con la armadura puesta, ese clic deja de servir para mirar atrás, salvo en un vehículo.
+ni misiles. Con la armadura puesta, ese clic deja de servir para mirar atrás, salvo en un vehículo;
+la tecla de mirar atrás sigue funcionando.
 
 El jugador no recibe daño mientras vuela ni durante 1 s después de aterrizar, **salvo el del propio
 aterrizaje**: tocar el suelo por encima de `SafeLandingSpeed` hace daño proporcional a la velocidad
@@ -120,7 +121,7 @@ despegar puede saltarse la cinemática.
 | `BeamCharge` | 1.0 | Segundos de carga del rayo |
 | `BeamDuration` | 3.0 | Segundos que dura el rayo |
 | `BeamCooldown` | 5.0 | Segundos de recarga |
-| `BeamDamage` | 1000 | Daño por segundo (un coche tiene 1000 de vida) |
+| `BeamDamage` | 1000 | Daño por segundo, además del de las balas (unos 500); un coche tiene 1000 de vida |
 | `MissileHandDrop` | 60 | Cuánto baja la mano al lanzar un misil (0–90 grados) |
 
 ## Compilar (Linux)

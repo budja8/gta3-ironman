@@ -76,7 +76,8 @@ void SuppressPad(uintptr_t ped, const FlightInput& in) {
         PadButton(CS_LeftShoulder2) = 0;    // cambio de arma
         PadButton(CS_RightShoulder2) = 0;
         PadButton(CS_RightShoulder1) = 0;   // apuntar
-        PadButton(CS_ShockButtonR) = 0;     // mirar atrás: ese clic es el rayo del pecho
+        // Ese clic es el rayo del pecho; mirar atrás con el teclado sigue funcionando.
+        if (Ref<uint8_t>(MouseNew_addr + MOUSE_Mmb)) PadButton(CS_ShockButtonR) = 0;
     }
     if (suit || (g_out.suppressFire && in.descendHeld)) PadButton(FireButtonOffset()) = 0;
     if (g_out.controlFlight) {
@@ -162,6 +163,7 @@ void __fastcall HookProcessControl(void* self, void* /*edx*/) {
         g_prevPose = Pose::None;
         g_wasTilted = false;
         g_turnedToAim = false;
+        BeamReset();
     }
 
     WeaponsRestoreSlot();
