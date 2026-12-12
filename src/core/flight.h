@@ -15,6 +15,7 @@ struct FlightInput {
     bool  mustCancel;    // vehículo / muerte / arresto / cinemática / controles desactivados
     float pedZ;          // altura del ped
     float waterLevel;    // nivel de agua bajo el ped, o -1e9 si no hay
+    bool  suitOn = true; // armadura puesta: sin ella no hay vuelo
 };
 
 struct FlightState {

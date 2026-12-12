@@ -385,3 +385,28 @@ TEST(FireSuppressedAfterCancelUntilDescendReleased) {
     r = Run(s, i, 1);
     CHECK(!r.last.suppressFire);
 }
+
+// ---- Armadura: el vuelo solo existe con ella puesta ----
+
+TEST(NoSuitNoTakeoff) {
+    FlightState s;
+    FlightInput i = In();
+    i.suitOn = false;
+    i.jumpHeld = true;
+    RunResult r = Run(s, i, 50);
+    CHECK(r.tookOff == 0);
+    CHECK(s.mode == FlightMode::OnFoot);
+}
+
+TEST(RemovingSuitMidFlightCancels) {
+    FlightState s;
+    TakeOff(s);
+    FlightInput i = In();
+    i.suitOn = false;
+    RunResult r = Run(s, i, 1);
+    CHECK(r.cancelled == 1);
+    CHECK(!r.last.controlFlight);
+    CHECK(r.last.invulnerable);
+    r = Run(s, i, 55);                      // 1,1 s
+    CHECK(!r.last.invulnerable);
+}

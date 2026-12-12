@@ -35,7 +35,7 @@ FlightOutput FlightStep(FlightState& s, const FlightInput& in, const FlightConfi
     if (s.mode == FlightMode::OnFoot) {
         s.graceTime = std::max(0.0f, s.graceTime - dt);
         if (!in.descendHeld) s.fireLatch = false;
-        if (in.mustCancel || !in.jumpHeld) {
+        if (in.mustCancel || !in.suitOn || !in.jumpHeld) {
             s.jumpHeldTime = 0;
             return OnFootOutput(s, in);
         }
@@ -54,9 +54,10 @@ FlightOutput FlightStep(FlightState& s, const FlightInput& in, const FlightConfi
     }
 
     // --- En vuelo ---
-    if (in.mustCancel) {
+    if (in.mustCancel || !in.suitOn) {
         EnterOnFoot(s);
-        s.graceTime = 0;
+        // Quitarse la armadura en el aire da un instante de gracia; morir o subir a un coche, no.
+        s.graceTime = in.mustCancel ? 0 : c.landingGraceTime;
         s.fireLatch = in.descendHeld;
         FlightOutput o = OnFootOutput(s, in);
         o.cancelled = true;
