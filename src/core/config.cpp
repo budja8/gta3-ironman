@@ -34,6 +34,11 @@ FlightConfig DefaultConfig() {
     c.crosshairSize = 4.0f;
     c.handRaiseDeg = 80.0f;
     c.missileHandDropDeg = 60.0f;
+    c.thrusters = c.thrusterSmoke = true;
+    c.beamCharge = 1.0f;
+    c.beamDuration = 3.0f;
+    c.beamCooldown = 5.0f;
+    c.beamDamage = 1000.0f;
     return c;
 }
 
@@ -104,6 +109,12 @@ FlightConfig ParseConfig(const std::string& iniText) {
             else if (key == "missilehanddrop") {
                 if (ParseFloat(val, f) && f >= 0 && f <= 90) c.missileHandDropDeg = f;
             }
+            else if (key == "thrusters") { if (ParseInt(val, i)) c.thrusters = i != 0; }
+            else if (key == "thrustersmoke") { if (ParseInt(val, i)) c.thrusterSmoke = i != 0; }
+            else if (key == "beamcharge") SetFloat(val, c.beamCharge, 0, false);
+            else if (key == "beamduration") SetFloat(val, c.beamDuration, 0, true);
+            else if (key == "beamcooldown") SetFloat(val, c.beamCooldown, 0, false);
+            else if (key == "beamdamage") SetFloat(val, c.beamDamage, 0, true);
             else if (key == "crosshairsize") SetFloat(val, c.crosshairSize, 0, true);
             continue;
         }
