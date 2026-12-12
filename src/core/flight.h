@@ -8,6 +8,7 @@ enum class Pose { None, Hover, Dive };
 struct FlightInput {
     float dt;            // segundos reales del frame
     bool  jumpHeld;      // acción "saltar" del CPad, mantenida
+    bool  ascendHeld;    // tecla AscendKey mantenida
     bool  descendHeld;   // tecla DescendKey mantenida
     int   wheelDelta;    // +1 rueda arriba, -1 abajo, 0 nada (este frame)
     Vec3  camForward;    // forward de la cámara (no hace falta normalizar)
@@ -25,7 +26,8 @@ struct FlightState {
     Vec3  velocity{0, 0, 0};   // m/s, velocidad suavizada actual
     float tiltDeg = 0;
     Vec3  lastDir{0, 1, 0};    // última dirección horizontal válida (unitaria)
-    bool  fireLatch = false;   // tras aterrizar/cancelar con Ctrl: no disparar hasta soltarlo
+    bool  takeoffLift = false; // saltar sigue subiendo hasta soltarlo tras el despegue
+    bool  fireLatch = false;   // tras aterrizar/cancelar con DescendKey: no disparar hasta soltarlo
 };
 
 struct FlightOutput {

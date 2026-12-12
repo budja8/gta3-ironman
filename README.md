@@ -53,9 +53,9 @@ En las cinemáticas aparece el personaje normal.
 
 | Acción | Control |
 |---|---|
-| Despegar | Mantener **Shift** (saltar) ~0,4 s |
-| Subir | **Shift** |
-| Bajar | **Ctrl izquierdo** (configurable) |
+| Despegar | Mantener la tecla de **saltar** ~0,4 s; si la sigues manteniendo, sigues subiendo |
+| Subir | **E** (configurable) |
+| Bajar | **Q** (configurable) |
 | Potencia / velocidad | **Rueda del ratón** (0 = flotar quieto) |
 | Dirección | Hacia donde mira la **cámara** |
 | Aterrizar | Bajar hasta tocar el suelo |
@@ -72,7 +72,8 @@ la tecla de mirar atrás sigue funcionando.
 
 El jugador no recibe daño mientras vuela ni durante 1 s después de aterrizar, **salvo el del propio
 aterrizaje**: tocar el suelo por encima de `SafeLandingSpeed` hace daño proporcional a la velocidad
-(a velocidad máxima, 100 de daño). Para aterrizar sin daño, frena con la rueda y baja con Ctrl.
+(a velocidad máxima, 100 de daño). Para aterrizar sin daño, frena con la rueda y baja con Q:
+bajar solo con esa tecla nunca hace daño.
 Sobre el agua el vuelo no baja más allá de `WaterMargin` metros.
 El vuelo se cancela al subir a un vehículo, morir, ser arrestado o empezar una cinemática.
 
@@ -88,14 +89,15 @@ despegar puede saltarse la cinemática.
 | `TakeoffHoldTime` | 0.4 | Segundos manteniendo saltar para despegar |
 | `PowerSteps` | 10 | Pasos de rueda entre flotar y potencia máxima |
 | `MaxSpeed` | 80.0 | Velocidad máxima (m/s) |
-| `VerticalSpeed` | 8.0 | Velocidad de subida/bajada (m/s) |
+| `VerticalSpeed` | 20.0 | Velocidad de subida/bajada (m/s) |
 | `Acceleration` | 4.0 | Rapidez para alcanzar la velocidad deseada |
 | `MaxTiltDeg` | 80.0 | Inclinación del cuerpo a velocidad máxima (grados) |
 | `TiltRate` | 4.0 | Rapidez de la inclinación |
 | `DiveThreshold` | 0.6 | Fracción de `MaxSpeed` a partir de la cual se usa la pose de picado |
 | `MinFlightTime` | 0.5 | Segundos mínimos en el aire antes de poder aterrizar |
 | `LandingGraceTime` | 1.0 | Segundos de invulnerabilidad tras aterrizar |
-| `DescendKey` | 0xA2 | Tecla de bajar (código virtual de Windows; 0xA2 = Ctrl izq.) |
+| `AscendKey` | 0x45 | Tecla de subir (código virtual de Windows; 0x45 = E) |
+| `DescendKey` | 0x51 | Tecla de bajar (0x51 = Q) |
 | `WaterMargin` | 2.0 | Altura mínima sobre el agua (m) |
 | `Log` | 1 | Escribe `IronmanFlight.log` |
 | `DiveAnimTime` | 0.15 | Fotograma (s) congelado de la animación de picado `EV_dive` |

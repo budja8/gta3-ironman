@@ -10,14 +10,15 @@ FlightConfig DefaultConfig() {
     c.takeoffHoldTime = 0.4f;
     c.powerSteps = 10;
     c.maxSpeed = 80.0f;
-    c.verticalSpeed = 8.0f;
+    c.verticalSpeed = 20.0f;
     c.acceleration = 4.0f;
     c.maxTiltDeg = 80.0f;
     c.tiltRate = 4.0f;
     c.diveThreshold = 0.6f;
     c.minFlightTime = 0.5f;
     c.landingGraceTime = 1.0f;
-    c.descendKey = 0xA2;
+    c.ascendKey = 0x45;    // E
+    c.descendKey = 0x51;   // Q
     c.waterMargin = 2.0f;
     c.log = true;
     c.diveAnimTime = 0.15f;
@@ -121,6 +122,7 @@ FlightConfig ParseConfig(const std::string& iniText) {
         if (key == "enabled") { if (ParseInt(val, i)) c.enabled = i != 0; }
         else if (key == "log") { if (ParseInt(val, i)) c.log = i != 0; }
         else if (key == "powersteps") { if (ParseInt(val, i) && i >= 1) c.powerSteps = i; }
+        else if (key == "ascendkey") { if (ParseInt(val, i) && i > 0 && i < 256) c.ascendKey = i; }
         else if (key == "descendkey") { if (ParseInt(val, i) && i > 0 && i < 256) c.descendKey = i; }
         else if (key == "takeoffholdtime") SetFloat(val, c.takeoffHoldTime, 0, false);
         else if (key == "maxspeed") SetFloat(val, c.maxSpeed, 0, true);

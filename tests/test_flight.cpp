@@ -65,7 +65,7 @@ TEST(HeldJumpAfterTakeoffClimbs) {
     RunResult r = Run(s, i, 1);
     CHECK(r.last.velocity.z > 0);
     r = Run(s, i, 100);                     // 2 s más
-    CHECK_NEAR(r.last.velocity.z, 8.0, 0.1);
+    CHECK_NEAR(r.last.velocity.z, DefaultConfig().verticalSpeed, 0.1);
 }
 
 TEST(DescendHeldGoesDown) {
@@ -147,7 +147,7 @@ TEST(NoLandingWhileClimbing) {
     Run(s, In(), 30);
     FlightInput i = In();
     i.onGround = true;
-    i.jumpHeld = true;
+    i.ascendHeld = true;
     RunResult r = Run(s, i, 10);
     CHECK(r.landed == 0);
     CHECK(s.mode == FlightMode::Flying);
@@ -272,7 +272,7 @@ TEST(BothVerticalKeysCancel) {
     FlightState s;
     TakeOff(s);
     FlightInput i = In();
-    i.jumpHeld = true;
+    i.ascendHeld = true;
     i.descendHeld = true;
     RunResult r = Run(s, i, 150);
     CHECK_NEAR(r.last.velocity.z, 0.0, 0.05);
@@ -310,14 +310,16 @@ TEST(LargeDtIsClamped) {
 // ---- Daño por aterrizaje según velocidad ----
 
 namespace {
-FlightOutput LandAt(Vec3 velocity) {
+FlightOutput LandAt(Vec3 velocity, float verticalSpeed = 8) {
     FlightState s;
     TakeOff(s);
     Run(s, In(), 30);
     s.velocity = velocity;
     FlightInput ground = In();
     ground.onGround = true;
-    return FlightStep(s, ground, DefaultConfig());
+    FlightConfig c = DefaultConfig();
+    c.verticalSpeed = verticalSpeed;
+    return FlightStep(s, ground, c);
 }
 }  // namespace
 
@@ -409,4 +411,49 @@ TEST(RemovingSuitMidFlightCancels) {
     CHECK(r.last.invulnerable);
     r = Run(s, i, 55);                      // 1,1 s
     CHECK(!r.last.invulnerable);
+}
+
+// ---- Subir y bajar con teclas propias ----
+
+TEST(AscendAndDescendKeysUseVerticalSpeed) {
+    FlightConfig c = DefaultConfig();
+    c.verticalSpeed = 33;
+    FlightState s;
+    TakeOff(s);
+    FlightInput i = In();
+    i.ascendHeld = true;
+    CHECK_NEAR(Run(s, i, 150, c).last.velocity.z, 33.0, 0.1);
+    i.ascendHeld = false;
+    i.descendHeld = true;
+    CHECK_NEAR(Run(s, i, 150, c).last.velocity.z, -33.0, 0.1);
+}
+
+TEST(JumpLiftsOnlyUntilReleasedAfterTakeoff) {
+    FlightState s;
+    FlightInput jump = In();
+    jump.jumpHeld = true;
+    jump.onGround = true;
+    RunResult r = Run(s, jump, 80);          // sigue pulsado tras despegar: sube y no aterriza
+    CHECK(r.tookOff == 1);
+    CHECK(r.landed == 0);
+    CHECK(r.last.velocity.z > 5);
+    Run(s, In(), 1);                         // suelta
+    jump.onGround = false;
+    CHECK_NEAR(Run(s, jump, 150).last.velocity.z, 0.0, 0.05);   // ya no sube
+}
+
+TEST(AscendKeyDoesNotTakeOff) {
+    FlightState s;
+    FlightInput i = In();
+    i.ascendHeld = true;
+    CHECK(Run(s, i, 100).tookOff == 0);
+}
+
+TEST(DescendingAtVerticalSpeedNeverHurts) {
+    for (float v : {8.0f, 20.0f, 40.0f, 80.0f, 120.0f}) {
+        FlightOutput o = LandAt({0, 0, -v}, v);
+        CHECK(o.landed);
+        CHECK_NEAR(o.landingDamage, 0.0, 1e-3);
+    }
+    CHECK(LandAt({80, 0, -80}, 80).landingDamage <= 100.01f);   // nunca más que el máximo
 }

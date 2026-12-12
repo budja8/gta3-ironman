@@ -55,6 +55,7 @@ FlightInput ReadInput(uintptr_t ped) {
     FlightInput in{};
     in.dt = TimeStepSeconds();
     in.jumpHeld = !controlsOff && PadButton(CS_ButtonSquare) != 0;
+    in.ascendHeld = !controlsOff && (GetAsyncKeyState(g_cfg.ascendKey) & 0x8000) != 0;
     in.descendHeld = !controlsOff && (GetAsyncKeyState(g_cfg.descendKey) & 0x8000) != 0;
     in.wheelDelta = (Ref<uint8_t>(MouseNew_addr + MOUSE_WheelUp) ? 1 : 0) -
                     (Ref<uint8_t>(MouseNew_addr + MOUSE_WheelDown) ? 1 : 0);

@@ -13,7 +13,7 @@ struct FlightConfig {
     float diveThreshold;     // fracción de maxSpeed
     float minFlightTime;     // s
     float landingGraceTime;  // s
-    int   descendKey;        // código VK
+    int   ascendKey, descendKey;   // códigos VK
     float waterMargin;       // m
     bool  log;
     float diveAnimTime;      // s: fotograma congelado de EV_dive
