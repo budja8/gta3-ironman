@@ -7,6 +7,7 @@
 #include "log.h"
 #include "suit.h"
 #include "suit_game.h"
+#include "thrusters_game.h"
 #include "weapons_game.h"
 
 using namespace gta;
@@ -134,7 +135,7 @@ void ApplyFlight(uintptr_t ped) {
                  Ref<uint8_t>(CutsceneRunning_addr), Ref<uint8_t>(Pad0() + PAD_DisablePlayerControls));
     }
     if (!g_out.controlFlight) return;
-    if (g_out.tookOff) Log("despegue");
+    if (g_out.tookOff) { Log("despegue"); ThrustersTakeoff(ped, g_cfg); }
 
     phys &= ~(PHYS_bAffectedByGravity | PHYS_bIsInWater);   // sin gravedad; la cámara no cree que nadamos
     Ref<uint8_t>(ped + PED_Flags1) &= ~(PED_bIsInTheAir | PED_bIsLanding);
@@ -220,6 +221,7 @@ void __fastcall HookPreRender(void* self, void* /*edx*/) {
         g_wasTilted = false;
     }
     if (SuitOn() && !InVehicle(ped)) ApplyArmAim(ped, WeaponsAimDir(), WeaponsArms(), g_cfg);
+    ThrustersRender(ped, g_cfg, g_out.controlFlight, g_out.velocity.Length() / g_cfg.maxSpeed);
 }
 
 }  // namespace

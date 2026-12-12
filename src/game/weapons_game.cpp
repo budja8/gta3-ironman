@@ -1,5 +1,6 @@
 #include "weapons_game.h"
 #include <cstring>
+#include "fx.h"
 #include "game_iii.h"
 #include "log.h"
 #include "suit_game.h"
@@ -64,11 +65,8 @@ Vec3 HandPos(uintptr_t ped, bool left) {
 }
 
 void Flash(Vec3 pos) {
-    const Vec3 zero{0, 0, 0};
-    using Particle = void* (*)(int, const Vec3&, const Vec3&, void*, float, int, int, int, int);
-    reinterpret_cast<Particle>(AddParticle_addr)(PARTICLE_Gunflash, pos, zero, nullptr, 0.0f, 0, 0, 0, 0);
-    using Light = void (*)(int, Vec3, Vec3, float, float, float, float, int, int);
-    reinterpret_cast<Light>(AddLight_addr)(0, pos, zero, 5.0f, 1.0f, 0.8f, 0.0f, 0, 0);
+    FxParticle(PARTICLE_Gunflash, pos, {0, 0, 0}, 0, 0);
+    FxLight(pos, 5.0f, 1.0f, 0.8f, 0.0f);
 }
 
 // El audio elige la muestra según el arma en la mano, más tarde en este mismo frame.

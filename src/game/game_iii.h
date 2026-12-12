@@ -81,6 +81,13 @@ constexpr uintptr_t AddExplosion_addr      = 0x5591C0; // psdk CExplosion.cpp (v
 constexpr int       EXPLOSION_ROCKET       = 2;        // psdk eExplosionType.h
 constexpr uintptr_t AddParticle_addr       = 0x50D140; // psdk CParticle.cpp
 constexpr int       PARTICLE_Gunflash      = 0xC;      // asm 0x563B2F (FireOneInstantHitRound)
+constexpr int PARTICLE_Smoke = 16, PARTICLE_Carflame = 21, PARTICLE_HeliDust = 46; // psdk tParticleType.h; particle.cfg
+constexpr uintptr_t RegisterCorona_addr    = 0x4FA080; // psdk CCoronas.cpp; máximo 56, hay que registrarla cada frame
+constexpr int       CORONA_Star            = 0;        // psdk CCoronas.h TYPE_STAR
+constexpr uintptr_t StoreShadow_addr       = 0x513750; // psdk CShadows::StoreShadowToBeRendered (con textura)
+constexpr int       SHADOW_Additive        = 2;        // psdk CShadows.h: suma luz al suelo
+constexpr uintptr_t ShadowExplosionTex_addr = 0x8F2A00; // psdk CShadows.cpp gpShadowExplosionTex
+constexpr uintptr_t FindGroundZ_addr       = 0x4B3AE0; // psdk CWorld::FindGroundZFor3DCoord
 constexpr uintptr_t AddLight_addr          = 0x510790; // psdk CPointLights.cpp
 constexpr uintptr_t RequestModel_addr      = 0x407EA0; // psdk CStreaming.cpp
 constexpr uintptr_t LoadRequested_addr     = 0x40A440; // psdk CStreaming::LoadAllRequestedModels
