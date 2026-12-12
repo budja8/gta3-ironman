@@ -164,7 +164,7 @@ void SuitUpdate(uintptr_t ped) {
 
     if (InVehicle(ped)) return;   // las armas del coche no se tocan
     if (SuitOn()) {
-        if (CurrentWeapon(ped) != 0) SetCurrentWeapon(ped, 0);
+        if (CurrentWeapon(ped) != 0 || Ref<uint8_t>(ped + PED_SelectedWeapon) != 0) SetCurrentWeapon(ped, 0);
     } else if (g_restoreWeapon) {
         g_restoreWeapon = false;
         if (StillHasWeapon(ped, g_savedWeapon)) SetCurrentWeapon(ped, g_savedWeapon);

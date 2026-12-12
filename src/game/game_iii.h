@@ -62,6 +62,7 @@ constexpr int WEAPON_Size       = 0x18;   // psdk CWeapon.h: tipo 0x0, estado 0x
 constexpr int WEAPON_AmmoTotal  = 0x0C;
 constexpr int PED_StoredWeapon  = 0x494;  // psdk CPed.h (arma guardada al subir a un coche)
 constexpr int PED_CurrentWeapon = 0x498;  // psdk CPed.h, uint8
+constexpr int PED_SelectedWeapon = 0x554; // psdk CPlayerPed.h, uint8; asm 0x4F2526: si difiere de la actual, se reequipa
 constexpr int WEAPON_SlotCount  = 13;
 
 // ---------------- CEntity / CPhysical / CPed ----------------
@@ -118,6 +119,7 @@ inline int16_t& PadButton(int off) { return Ref<int16_t>(Pad0() + PAD_NewState +
 
 inline bool InVehicle(uintptr_t ped) { return Ref<uint8_t>(ped + PED_InVehicle) != 0; }
 inline void SetCurrentWeapon(uintptr_t ped, int type) {
+    Ref<uint8_t>(ped + PED_SelectedWeapon) = static_cast<uint8_t>(type);
     reinterpret_cast<void(__thiscall*)(void*, int)>(SetCurrentWeapon_addr)(reinterpret_cast<void*>(ped), type);
 }
 
