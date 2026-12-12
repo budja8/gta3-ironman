@@ -2,6 +2,7 @@
 #include <cstring>
 #include <string>
 #include "log.h"
+#include "suit_game.h"
 #include "hooks.h"
 #include "game_iii.h"
 #include "config.h"
@@ -40,6 +41,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
         Log("gta3.exe 1.0 detectado");
         Log("config: Enabled=%d MaxSpeed=%.1f PowerSteps=%d DescendKey=0x%X",
             cfg.enabled, cfg.maxSpeed, cfg.powerSteps, cfg.descendKey);
+        SuitInit(base);
         InstallHooks(cfg);
     }
     return TRUE;

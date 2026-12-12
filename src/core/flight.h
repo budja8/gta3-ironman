@@ -35,7 +35,7 @@ struct FlightOutput {
     float heading;                    // rad, convención GTA
     float tiltDeg;
     Pose  pose;
-    bool  suppressWheel;              // bloquear cambio de arma por rueda
+    bool  suppressWheel;              // en vuelo la rueda es el acelerador
     bool  suppressFire;               // bloquear disparo asociado a DescendKey
     bool  invulnerable;               // vuelo o periodo de gracia
     float landingDamage;              // daño a aplicar este frame (solo con landed)

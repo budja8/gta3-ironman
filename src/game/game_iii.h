@@ -38,6 +38,32 @@ constexpr int CS_ButtonCircle           = 0x22;
 constexpr int PAD_Mode                  = 0xD4;  // asm: GetWeapon usa Mode 0/1->0x22, 2->0x20, 3->0x0C
 constexpr int PAD_DisablePlayerControls = 0xDF;
 
+// ---------------- Armadura: modelo, skin y trucos ----------------
+constexpr uintptr_t CheatString_addr        = 0x885B90; // asm 0x492450: teclas, la última primero
+constexpr int       CheatString_len         = 20;
+constexpr uintptr_t LoadClumpFile_addr      = 0x4767C0; // psdk CFileLoader::LoadAtomicFile2Return; asm: lee un clump
+constexpr uintptr_t ClumpForAllAtomics_addr = 0x59EDD0; // asm: recorre clump+8
+constexpr uintptr_t AtomicSetGeometry_addr  = 0x59EFA0; // asm: (atomic, geometry, flags), con conteo de referencias
+constexpr uintptr_t FrameNodeName_addr      = 0x527150; // psdk NodeName.cpp
+constexpr uintptr_t PushCurrentTxd_addr     = 0x527900; // psdk CTxdStore.cpp
+constexpr uintptr_t PopCurrentTxd_addr      = 0x527910; // psdk CTxdStore.cpp
+constexpr uintptr_t SetCurrentTxd_addr      = 0x5278C0; // psdk CTxdStore.cpp
+constexpr uintptr_t SkinTxdSlot_addr        = 0x8F1AA0; // asm 0x59BA00 (GetSkinTexture)
+constexpr uintptr_t Player0_addr            = 0x9412F0; // psdk CWorld.cpp Players[0]
+constexpr int       PI_SkinName             = 0x118;    // psdk CPlayerInfo.h, char[32]
+constexpr uintptr_t SetPlayerSkin_addr      = 0x4A16D0; // psdk CPlayerInfo.cpp (thiscall)
+constexpr int       ATOMIC_Frame            = 0x04;     // RwObject.parent
+constexpr int       ATOMIC_Geometry         = 0x18;     // asm 0x59EFAA
+
+// ---------------- Armas del ped ----------------
+constexpr uintptr_t SetCurrentWeapon_addr = 0x4CFA60;   // psdk CPed.cpp (thiscall, int)
+constexpr int PED_Weapons       = 0x35C;  // psdk CPed.h, 13 ranuras CWeapon
+constexpr int WEAPON_Size       = 0x18;   // psdk CWeapon.h: tipo 0x0, estado 0x4, cargador 0x8, total 0xC, timer 0x10
+constexpr int WEAPON_AmmoTotal  = 0x0C;
+constexpr int PED_StoredWeapon  = 0x494;  // psdk CPed.h (arma guardada al subir a un coche)
+constexpr int PED_CurrentWeapon = 0x498;  // psdk CPed.h, uint8
+constexpr int WEAPON_SlotCount  = 13;
+
 // ---------------- CEntity / CPhysical / CPed ----------------
 constexpr int ENT_Matrix          = 0x04;   // psdk CPlaceable.h; CMatrix: right 0x0, up(forward) 0x10, at(up) 0x20, pos 0x30
 constexpr int ENT_RwClump         = 0x4C;   // psdk CEntity.h
@@ -89,6 +115,11 @@ constexpr uintptr_t EntityUpdateRwFrame_addr = 0x474330; // psdk CEntity.cpp; as
 inline uintptr_t FindPlayerPed() { return reinterpret_cast<uintptr_t (*)()>(FindPlayerPed_addr)(); }
 inline uintptr_t Pad0() { return Pads_addr; }
 inline int16_t& PadButton(int off) { return Ref<int16_t>(Pad0() + PAD_NewState + off); }
+
+inline bool InVehicle(uintptr_t ped) { return Ref<uint8_t>(ped + PED_InVehicle) != 0; }
+inline void SetCurrentWeapon(uintptr_t ped, int type) {
+    reinterpret_cast<void(__thiscall*)(void*, int)>(SetCurrentWeapon_addr)(reinterpret_cast<void*>(ped), type);
+}
 
 inline Vec3& PedPos(uintptr_t ped) { return Ref<Vec3>(ped + ENT_Matrix + 0x30); }
 inline Vec3& MoveSpeed(uintptr_t ped) { return Ref<Vec3>(ped + PHYS_MoveSpeed); }

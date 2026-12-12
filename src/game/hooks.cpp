@@ -5,6 +5,8 @@
 #include "flight.h"
 #include "game_iii.h"
 #include "log.h"
+#include "suit.h"
+#include "suit_game.h"
 
 using namespace gta;
 
@@ -14,7 +16,7 @@ FlightOutput g_out{};
 namespace {
 
 constexpr uintptr_t MouseNew_addr = 0x8809F0;   // psdk CPad.cpp NewMouseControllerState
-constexpr int MOUSE_Lmb = 0x0, MOUSE_WheelUp = 0x3, MOUSE_WheelDown = 0x4;  // psdk CMouseControllerState.h
+constexpr int MOUSE_WheelUp = 0x3, MOUSE_WheelDown = 0x4;  // psdk CMouseControllerState.h
 constexpr int CS_LeftStickX = 0x0, CS_LeftStickY = 0x2;                    // psdk CControllerState.h
 
 FlightConfig g_cfg;
@@ -62,17 +64,19 @@ FlightInput ReadInput(uintptr_t ped) {
     Vec3 p = PedPos(ped);
     in.pedZ = p.z;
     in.waterLevel = WaterLevelAt(p);
+    in.suitOn = SuitOn();
     return in;
 }
 
-// Bloquea en el pad lo que no debe actuar durante el vuelo.
-void SuppressPad(const FlightInput& in) {
-    if (g_out.suppressWheel) {
-        PadButton(CS_LeftShoulder2) = 0;
+// Bloquea en el pad lo que no debe actuar con la armadura puesta o durante el vuelo.
+void SuppressPad(uintptr_t ped, const FlightInput& in) {
+    const bool suit = SuitOn() && !InVehicle(ped);   // a pie o volando: las armas normales no se usan
+    if (suit) {
+        PadButton(CS_LeftShoulder2) = 0;    // cambio de arma
         PadButton(CS_RightShoulder2) = 0;
+        PadButton(CS_RightShoulder1) = 0;   // apuntar
     }
-    if (g_out.suppressFire && in.descendHeld && !Ref<uint8_t>(MouseNew_addr + MOUSE_Lmb))
-        PadButton(FireButtonOffset()) = 0;
+    if (suit || (g_out.suppressFire && in.descendHeld)) PadButton(FireButtonOffset()) = 0;
     if (g_out.controlFlight) {
         PadButton(CS_ButtonSquare) = 0;   // que el juego no inicie un salto en el aire
         PadButton(CS_LeftStickX) = 0;     // sin animación de caminar: la dirección la da la cámara
@@ -134,11 +138,12 @@ void __fastcall HookProcessControl(void* self, void* /*edx*/) {
         g_wasTilted = false;
     }
 
+    SuitUpdate(ped);
     const FlightInput in = ReadInput(ped);
     static bool loggedDescend = false;
     if (in.descendHeld && !loggedDescend) { loggedDescend = true; Log("tecla de bajar detectada"); }
     g_out = FlightStep(g_state, in, g_cfg);
-    SuppressPad(in);
+    SuppressPad(ped, in);
 
     float& health = Ref<float>(ped + PED_Health);
     if (g_out.invulnerable) {
