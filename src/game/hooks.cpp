@@ -215,7 +215,7 @@ void __fastcall HookPreRender(void* self, void* /*edx*/) {
         ApplyVisualTilt(ped, 0.0f);   // devuelve el dibujo a vertical una vez
         g_wasTilted = false;
     }
-    if (SuitOn() && !InVehicle(ped)) ApplyArmAim(ped, WeaponsAimDir(), WeaponsArms());
+    if (SuitOn() && !InVehicle(ped)) ApplyArmAim(ped, WeaponsAimDir(), WeaponsArms(), g_cfg.handRaiseDeg);
 }
 
 }  // namespace

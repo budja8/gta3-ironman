@@ -10,6 +10,12 @@ Basis LocalToWorld(const Basis& local, const Basis& parentWorld);
 // reposo: así el brazo se levanta sin retorcerse.
 Basis LimbToward(const Basis& restLocal, const Basis& parentWorld, Vec3 worldDir);
 
+// Orientación en el mundo de la mano estilo repulsor. En estos modelos +right son los dedos y
+// +up la palma. raiseDeg: 0 = dedos hacia dir y palma abajo; 90 = dedos arriba y palma hacia dir.
+Basis PalmOut(Vec3 worldDir, float raiseDeg);
+
+Basis WorldToLocal(const Basis& world, const Basis& parentWorld);
+
 Basis BlendBasis(const Basis& a, const Basis& b, float t);   // ortonormal para todo t en [0,1]
 
 struct ArmState {

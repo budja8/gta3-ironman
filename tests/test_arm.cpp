@@ -69,3 +69,24 @@ TEST(MissileOnlyRaisesRightArm) {
     CHECK_NEAR(s.right, 1, 1e-4);
     CHECK_NEAR(s.left, 0, 1e-4);
 }
+
+TEST(PalmFacesTarget) {
+    for (Vec3 d : kDirs) {                      // incluye vertical hacia arriba
+        d = d * (1 / d.Length());
+        const Basis h = PalmOut(d, 90);
+        CheckOrthonormal(h);
+        CHECK_NEAR(Dot(h.up, d), 1, 1e-4);
+    }
+    CHECK_NEAR(PalmOut({0, 1, 0}, 90).right.z, 1, 1e-4);      // dedos arriba
+    const Basis flat = PalmOut({0, 1, 0}, 0);
+    CHECK_NEAR(flat.right.y, 1, 1e-4);                        // dedos al frente
+    CHECK_NEAR(flat.up.z, -1, 1e-4);                          // palma abajo
+    CheckOrthonormal(PalmOut({0, 0, -1}, 80));
+}
+
+TEST(WorldToLocalRoundTrip) {
+    const Basis w = PalmOut({0.6f, 0.8f, 0}, 80);
+    const Basis back = LocalToWorld(WorldToLocal(w, kTurned), kTurned);
+    CHECK_NEAR(Dot(back.right, w.right), 1, 1e-4);
+    CHECK_NEAR(Dot(back.up, w.up), 1, 1e-4);
+}

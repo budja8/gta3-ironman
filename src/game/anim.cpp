@@ -53,6 +53,10 @@ uintptr_t BoneFrame(void* clump, const char* name) {
 
 Basis ReadBasis(uintptr_t m) { return {Ref<Vec3>(m), Ref<Vec3>(m + 0x10), Ref<Vec3>(m + 0x20)}; }
 
+Basis WorldBasis(uintptr_t frame) {
+    return ReadBasis(reinterpret_cast<uintptr_t (*)(uintptr_t)>(FrameGetLTM_addr)(frame));
+}
+
 void WriteRotation(uintptr_t frame, const Basis& b) {
     const uintptr_t m = frame + FRAME_Modelling;
     Ref<Vec3>(m) = b.right;
@@ -62,22 +66,27 @@ void WriteRotation(uintptr_t frame, const Basis& b) {
     reinterpret_cast<void* (*)(uintptr_t)>(FrameUpdateObjects_addr)(frame);
 }
 
-void AimArm(void* clump, const char* upperName, const char* lowerName, const Basis& rest, Vec3 dir, float amount) {
+void AimArm(void* clump, const char* upperName, const char* lowerName, const char* handName,
+            const Basis& rest, Vec3 dir, float amount, float handRaiseDeg) {
     if (amount <= 0) return;
     const uintptr_t upper = BoneFrame(clump, upperName), lower = BoneFrame(clump, lowerName);
     const uintptr_t torso = upper ? Ref<uintptr_t>(upper + 4) : 0;   // RwObject.parent
     if (!torso || !lower) return;
-    const Basis torsoWorld = ReadBasis(reinterpret_cast<uintptr_t (*)(uintptr_t)>(FrameGetLTM_addr)(torso));
+    const Basis torsoWorld = WorldBasis(torso);
     const float t = amount * amount * (3 - 2 * amount);              // arranque y frenada suaves
     WriteRotation(upper, BlendBasis(ReadBasis(upper + FRAME_Modelling), LimbToward(rest, torsoWorld, dir), t));
     WriteRotation(lower, BlendBasis(ReadBasis(lower + FRAME_Modelling), kStraight, t));
+    const uintptr_t hand = BoneFrame(clump, handName);
+    if (!hand) return;
+    const Basis palm = WorldToLocal(PalmOut(dir, handRaiseDeg), WorldBasis(lower));
+    WriteRotation(hand, BlendBasis(ReadBasis(hand + FRAME_Modelling), palm, t));
 }
 
 }  // namespace
 
-void ApplyArmAim(uintptr_t ped, Vec3 worldDir, const ArmState& arms) {
+void ApplyArmAim(uintptr_t ped, Vec3 worldDir, const ArmState& arms, float handRaiseDeg) {
     void* clump = Ref<void*>(ped + ENT_RwClump);
     if (!clump || (arms.left <= 0 && arms.right <= 0)) return;
-    AimArm(clump, "supperarml", "slowerarml", kRestLeft, worldDir, arms.left);
-    AimArm(clump, "supperarmr", "slowerarmr", kRestRight, worldDir, arms.right);
+    AimArm(clump, "supperarml", "slowerarml", "slhand", kRestLeft, worldDir, arms.left, handRaiseDeg);
+    AimArm(clump, "supperarmr", "slowerarmr", "srhand", kRestRight, worldDir, arms.right, handRaiseDeg);
 }

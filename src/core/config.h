@@ -28,6 +28,7 @@ struct FlightConfig {
     float missileLife;       // s
     bool  crosshair;
     float crosshairY;        // fracción de pantalla desde arriba
+    float handRaiseDeg;      // 0 = mano recta, 90 = palma de frente
     float crosshairSize;     // px con 480 líneas de alto
 };
 

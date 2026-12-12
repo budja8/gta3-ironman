@@ -46,6 +46,22 @@ Basis LimbToward(const Basis& restLocal, const Basis& p, Vec3 worldDir) {
     return Orthonormalize(RotateBasis(rest, cross * (1 / s), c, s));
 }
 
+Basis WorldToLocal(const Basis& w, const Basis& p) {
+    const auto row = [&p](Vec3 v) { return Vec3{Dot(v, p.right), Dot(v, p.up), Dot(v, p.at)}; };
+    return {row(w.right), row(w.up), row(w.at)};
+}
+
+Basis PalmOut(Vec3 worldDir, float raiseDeg) {
+    const Vec3 dir = Unit(worldDir, {0, 1, 0});
+    const Vec3 up = Unit(Vec3{0, 0, 1} - dir * dir.z, {0, 1, 0});   // arriba, perpendicular al tiro
+    const float a = raiseDeg * 3.14159265f / 180.0f, c = std::cos(a), s = std::sin(a);
+    Basis h;
+    h.right = dir * c + up * s;
+    h.up = dir * s - up * c;
+    h.at = Cross(h.right, h.up);
+    return h;
+}
+
 Basis BlendBasis(const Basis& from, const Basis& to, float t) {
     const Basis a = Orthonormalize(from), b = Orthonormalize(to);
     // Giro único que lleva a→b, aplicado en la proporción t.

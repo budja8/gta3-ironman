@@ -11,4 +11,4 @@ void ApplyPose(uintptr_t ped, Pose pose, Pose previous, const FlightConfig& cfg)
 void ApplyVisualTilt(uintptr_t ped, float tiltDeg);
 
 // Extiende los brazos hacia worldDir sobre la animación en curso. Va en PreRender, tras la inclinación.
-void ApplyArmAim(uintptr_t ped, Vec3 worldDir, const ArmState& arms);
+void ApplyArmAim(uintptr_t ped, Vec3 worldDir, const ArmState& arms, float handRaiseDeg);
