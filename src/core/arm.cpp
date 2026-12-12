@@ -83,8 +83,16 @@ Basis BlendBasis(const Basis& from, const Basis& to, float t) {
     return Orthonormalize(RotateBasis(a, axis, std::cos(angle), std::sin(angle)));
 }
 
-void ArmStep(ArmState& s, bool leftAim, bool rightAim, float dt) {
+void ArmStep(ArmState& s, bool gun, bool missile, float dt) {
     dt = std::max(0.0f, dt);
-    StepArm(s.left, s.leftHold, leftAim, dt);
-    StepArm(s.right, s.rightHold, rightAim, dt);
+    const bool atRest = s.right <= 0;
+    StepArm(s.left, s.leftHold, gun, dt);
+    StepArm(s.right, s.rightHold, gun || missile, dt);
+
+    s.missileHold = missile ? kArmHoldTime : std::max(0.0f, s.missileHold - dt);
+    // Sin nada pulsado la mano conserva su postura mientras baja el brazo.
+    if (s.missileHold <= 0 && !gun) return;
+    const float target = s.missileHold > 0 ? 1.0f : 0.0f;
+    const float move = atRest ? 1.0f : dt / kArmMoveTime;
+    s.handDrop = std::clamp(target, s.handDrop - move, s.handDrop + move);
 }

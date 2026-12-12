@@ -119,6 +119,12 @@ TEST(MissileOutrunsPlayer) {
     CHECK_NEAR(MissileVelocity(dir, {50, 0, 0}, 90).x, 0, 1e-4);
 }
 
+TEST(MissileHandDropKey) {
+    CHECK_NEAR(DefaultConfig().missileHandDropDeg, 60, 1e-6);
+    CHECK_NEAR(ParseConfig("[Armor]\nMissileHandDrop=30\n").missileHandDropDeg, 30, 1e-6);
+    CHECK_NEAR(ParseConfig("[Armor]\nMissileHandDrop=91\n").missileHandDropDeg, 60, 1e-6);
+}
+
 TEST(HandRaiseKey) {
     CHECK_NEAR(DefaultConfig().handRaiseDeg, 80, 1e-6);
     CHECK_NEAR(ParseConfig("[Armor]\nHandRaise=0\n").handRaiseDeg, 0, 1e-6);

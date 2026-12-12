@@ -33,6 +33,7 @@ FlightConfig DefaultConfig() {
     c.crosshairY = 0.42f;
     c.crosshairSize = 4.0f;
     c.handRaiseDeg = 80.0f;
+    c.missileHandDropDeg = 60.0f;
     return c;
 }
 
@@ -100,6 +101,9 @@ FlightConfig ParseConfig(const std::string& iniText) {
             else if (key == "crosshair") { if (ParseInt(val, i)) c.crosshair = i != 0; }
             else if (key == "crosshairy") { if (ParseFloat(val, f) && f >= 0 && f <= 1) c.crosshairY = f; }
             else if (key == "handraise") { if (ParseFloat(val, f) && f >= 0 && f <= 90) c.handRaiseDeg = f; }
+            else if (key == "missilehanddrop") {
+                if (ParseFloat(val, f) && f >= 0 && f <= 90) c.missileHandDropDeg = f;
+            }
             else if (key == "crosshairsize") SetFloat(val, c.crosshairSize, 0, true);
             continue;
         }

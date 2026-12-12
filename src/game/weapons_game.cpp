@@ -107,13 +107,16 @@ bool MissileModelReady() {
 }
 
 void FireMissile(uintptr_t ped, Vec3 target, const FlightConfig& cfg) {
-    const Vec3 hand = HandPos(ped, false);
-    const Vec3 dir = Normalize(target - hand);
-    const Vec3 start = hand + dir * kMuzzleClearance;
+    // Sale del dorso del antebrazo: algo detrás de la muñeca y por encima del brazo.
+    const Vec3 wrist = HandPos(ped, false);
+    const Vec3 aim = Normalize(target - wrist);
+    const Vec3 muzzle = wrist - aim * 0.12f + Normalize(Cross(Cross(aim, {0, 0, 1}), aim)) * 0.10f;
+    const Vec3 dir = Normalize(target - muzzle);
+    const Vec3 start = muzzle + dir * kMuzzleClearance;
     ColPoint hit;
     void* entity;
-    // Desde el cuerpo, por si la mano ya atraviesa la pared.
-    if (LineOfSight(ped, PedPos(ped), hand, hit, entity) || LineOfSight(ped, hand, start, hit, entity)) {
+    // Desde el cuerpo, por si el brazo ya atraviesa la pared.
+    if (LineOfSight(ped, PedPos(ped), muzzle, hit, entity) || LineOfSight(ped, muzzle, start, hit, entity)) {
         reinterpret_cast<bool (*)(void*, void*, int, const Vec3&, unsigned)>(AddExplosion_addr)(
             nullptr, P(ped), EXPLOSION_ROCKET, hit.point, 0);
         ShotSound(ped, WEAPONTYPE_ROCKETLAUNCHER);
@@ -141,7 +144,7 @@ void FireMissile(uintptr_t ped, Vec3 target, const FlightConfig& cfg) {
             Ref<unsigned>(TimeMs_addr) + static_cast<unsigned>(cfg.missileLife * 1000.0f);
         break;
     }
-    Flash(hand);
+    Flash(muzzle);
     ShotSound(ped, WEAPONTYPE_ROCKETLAUNCHER);
 }
 
@@ -173,8 +176,8 @@ void WeaponsUpdate(uintptr_t ped, const FlightConfig& cfg, bool allowed) {
     in.missileHeld = Ref<uint8_t>(MouseNew_addr + MOUSE_Rmb) != 0;
     in.allowed = allowed;
     const WeaponsOutput out = WeaponsStep(g_weapons, in, cfg);
-    if (!allowed) g_arms.leftHold = g_arms.rightHold = 0;
-    ArmStep(g_arms, allowed && in.gunHeld, out.aiming, in.dt);   // misil: solo el derecho
+    if (!allowed) g_arms.leftHold = g_arms.rightHold = g_arms.missileHold = 0;
+    ArmStep(g_arms, allowed && in.gunHeld, allowed && in.missileHeld, in.dt);
     if (WeaponsAiming(nullptr)) g_aimDir = AimDir(cfg);
     if (!out.fireGun && !out.fireMissile) return;
 

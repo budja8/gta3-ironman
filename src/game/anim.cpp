@@ -84,9 +84,10 @@ void AimArm(void* clump, const char* upperName, const char* lowerName, const cha
 
 }  // namespace
 
-void ApplyArmAim(uintptr_t ped, Vec3 worldDir, const ArmState& arms, float handRaiseDeg) {
+void ApplyArmAim(uintptr_t ped, Vec3 worldDir, const ArmState& arms, const FlightConfig& cfg) {
     void* clump = Ref<void*>(ped + ENT_RwClump);
     if (!clump || (arms.left <= 0 && arms.right <= 0)) return;
-    AimArm(clump, "supperarml", "slowerarml", "slhand", kRestLeft, worldDir, arms.left, handRaiseDeg);
-    AimArm(clump, "supperarmr", "slowerarmr", "srhand", kRestRight, worldDir, arms.right, handRaiseDeg);
+    const float rightHand = cfg.handRaiseDeg + (-cfg.missileHandDropDeg - cfg.handRaiseDeg) * arms.handDrop;
+    AimArm(clump, "supperarml", "slowerarml", "slhand", kRestLeft, worldDir, arms.left, cfg.handRaiseDeg);
+    AimArm(clump, "supperarmr", "slowerarmr", "srhand", kRestRight, worldDir, arms.right, rightHand);
 }

@@ -70,6 +70,32 @@ TEST(MissileOnlyRaisesRightArm) {
     CHECK_NEAR(s.left, 0, 1e-4);
 }
 
+TEST(HandDropsForMissileOnly) {
+    ArmState s;
+    ArmStep(s, false, true, 0.01f);
+    CHECK_NEAR(s.handDrop, 1, 1e-4);            // desde reposo sube ya doblada
+    for (int i = 0; i < 45; ++i) ArmStep(s, false, false, 0.01f);
+    CHECK(s.right > 0 && s.right < 1);
+    CHECK_NEAR(s.handDrop, 1, 1e-4);            // y baja igual, sin pasar por la palma
+    ArmState g;
+    ArmStep(g, true, false, 0.2f);
+    CHECK_NEAR(g.handDrop, 0, 1e-4);
+    ArmStep(g, true, true, 0.075f);             // misil en plena ráfaga: transición suave
+    CHECK_NEAR(g.handDrop, 0.5, 1e-4);
+    ArmStep(g, true, true, 0.1f);
+    CHECK_NEAR(g.handDrop, 1, 1e-4);
+    for (int i = 0; i < 60; ++i) ArmStep(g, true, false, 0.01f);
+    CHECK_NEAR(g.handDrop, 0, 1e-4);            // sigue la ráfaga: vuelve la palma
+}
+
+TEST(NegativeRaiseBendsHandDown) {
+    const Basis h = PalmOut({0, 1, 0}, -60);
+    CheckOrthonormal(h);
+    CHECK(h.right.z < -0.8f);                   // dedos abajo
+    CHECK(h.right.y > 0);
+    CHECK(h.up.y < 0);                          // palma hacia el cuerpo
+}
+
 TEST(PalmFacesTarget) {
     for (Vec3 d : kDirs) {                      // incluye vertical hacia arriba
         d = d * (1 / d.Length());
