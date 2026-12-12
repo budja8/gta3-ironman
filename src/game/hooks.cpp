@@ -7,6 +7,7 @@
 #include "log.h"
 #include "suit.h"
 #include "suit_game.h"
+#include "weapons_game.h"
 
 using namespace gta;
 
@@ -15,8 +16,6 @@ FlightOutput g_out{};
 
 namespace {
 
-constexpr uintptr_t MouseNew_addr = 0x8809F0;   // psdk CPad.cpp NewMouseControllerState
-constexpr int MOUSE_WheelUp = 0x3, MOUSE_WheelDown = 0x4;  // psdk CMouseControllerState.h
 constexpr int CS_LeftStickX = 0x0, CS_LeftStickY = 0x2;                    // psdk CControllerState.h
 
 FlightConfig g_cfg;
@@ -94,6 +93,29 @@ void SetUprightHeading(uintptr_t ped, float h) {
     Ref<Vec3>(m + 0x20) = {0, 0, 1};      // up
 }
 
+// A pie el cuerpo mira hacia donde se dispara, pero sigue caminando hacia donde diga el jugador:
+// el juego mueve al personaje según su rumbo, así que se le devuelve el suyo antes de cada frame.
+float g_walkHeading = 0;
+bool g_turnedToAim = false;
+
+void RestoreWalkHeading(uintptr_t ped) {
+    if (!g_turnedToAim) return;
+    g_turnedToAim = false;
+    if (PadButton(CS_LeftStickX) || PadButton(CS_LeftStickY)) {
+        const float goal = Ref<float>(ped + PED_HeadingGoal);
+        SetUprightHeading(ped, g_walkHeading);
+        Ref<float>(ped + PED_HeadingGoal) = goal;
+    }
+}
+
+void TurnToAim(uintptr_t ped) {
+    Vec3 dir;
+    if (g_out.controlFlight || !WeaponsAiming(&dir)) return;
+    g_walkHeading = Ref<float>(ped + PED_HeadingCurrent);
+    SetUprightHeading(ped, HeadingFromDir(dir));
+    g_turnedToAim = true;
+}
+
 void ApplyFlight(uintptr_t ped) {
     uint8_t& phys = Ref<uint8_t>(ped + PHYS_Flags);
     if (g_out.landed || g_out.cancelled) {
@@ -136,14 +158,18 @@ void __fastcall HookProcessControl(void* self, void* /*edx*/) {
         g_safeHealth = 0;
         g_prevPose = Pose::None;
         g_wasTilted = false;
+        g_turnedToAim = false;
     }
 
+    WeaponsRestoreSlot();
     SuitUpdate(ped);
     const FlightInput in = ReadInput(ped);
     static bool loggedDescend = false;
     if (in.descendHeld && !loggedDescend) { loggedDescend = true; Log("tecla de bajar detectada"); }
     g_out = FlightStep(g_state, in, g_cfg);
     SuppressPad(ped, in);
+    if (g_out.controlFlight) g_turnedToAim = false;
+    RestoreWalkHeading(ped);
 
     float& health = Ref<float>(ped + PED_Health);
     if (g_out.invulnerable) {
@@ -163,11 +189,17 @@ void __fastcall HookProcessControl(void* self, void* /*edx*/) {
     ApplyFlight(ped);
     ApplyPose(ped, g_out.pose, g_prevPose, g_cfg);
     g_prevPose = g_out.pose;
+    // Con el estado ya actualizado: este frame pudo morir o empezar a subir a un coche.
+    WeaponsUpdate(ped, g_cfg, g_cfg.enabled && SuitOn() && !ReadInput(ped).mustCancel);
+    TurnToAim(ped);
 }
 
 bool __fastcall HookInflictDamage(void* self, void* /*edx*/, void* by, int type, float damage, int piece,
                                   uint8_t dir) {
     if (!g_allowDamage && g_out.invulnerable && reinterpret_cast<uintptr_t>(self) == FindPlayerPed())
+        return false;
+    // Con la armadura puesta, las explosiones propias no hacen daño.
+    if (type == WEAPONTYPE_EXPLOSION && by == self && SuitOn() && reinterpret_cast<uintptr_t>(self) == FindPlayerPed())
         return false;
     return g_origInflictDamage(self, by, type, damage, piece, dir);
 }

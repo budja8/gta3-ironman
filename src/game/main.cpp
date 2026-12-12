@@ -4,6 +4,7 @@
 #include "log.h"
 #include "suit_game.h"
 #include "hooks.h"
+#include "crosshair.h"
 #include "game_iii.h"
 #include "config.h"
 #include <fstream>
@@ -43,6 +44,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
             cfg.enabled, cfg.maxSpeed, cfg.powerSteps, cfg.descendKey);
         SuitInit(base);
         InstallHooks(cfg);
+        CrosshairInstall(cfg);
     }
     return TRUE;
 }
