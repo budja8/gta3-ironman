@@ -152,6 +152,11 @@ constexpr uintptr_t AssocSetCurrentTime_addr = 0x401700; // psdk CAnimBlendAssoc
 constexpr uintptr_t MatrixUpdateRW_addr      = 0x4B8EC0; // psdk CMatrix.cpp; asm: copia a m_pAttachMatrix (+0x40) y RwMatrixUpdate
 constexpr uintptr_t EntityUpdateRwFrame_addr = 0x474330; // psdk CEntity.cpp; asm: RwFrameUpdateObjects(clump->parent)
 
+constexpr uintptr_t FrameGetLTM_addr         = 0x5A1CE0; // psdk RenderWare.cpp (pone al día la jerarquía si hace falta)
+constexpr uintptr_t FrameUpdateObjects_addr  = 0x5A1C60; // psdk RenderWare.cpp
+constexpr uintptr_t RwMatrixUpdate_addr      = 0x5A28E0; // psdk RenderWare.cpp
+constexpr int       FRAME_Modelling          = 0x10;     // RwFrame: RwObject 8 + enlace 8
+
 // ---------------- Accesores ----------------
 inline uintptr_t FindPlayerPed() { return reinterpret_cast<uintptr_t (*)()>(FindPlayerPed_addr)(); }
 inline uintptr_t Pad0() { return Pads_addr; }

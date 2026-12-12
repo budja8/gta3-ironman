@@ -16,13 +16,12 @@ static_assert(sizeof(ColPoint) == 0x28 && sizeof(Weapon) == WEAPON_Size, "tamañ
 constexpr float kMuzzleClearance = 1.5f;   // m por delante de la mano donde nace el misil
 
 WeaponsState g_weapons;
-bool g_allowed = false, g_aiming = false;
+ArmState g_arms;
+bool g_allowed = false;
 Vec3 g_aimDir{0, 1, 0};
 uintptr_t g_soundPed = 0;                  // jugador cuya ranura 0 está cambiada para el sonido
 
 void* P(uintptr_t a) { return reinterpret_cast<void*>(a); }
-float Dot(Vec3 a, Vec3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-Vec3 Cross(Vec3 a, Vec3 b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
 
 bool LineOfSight(uintptr_t ped, Vec3 from, Vec3 to, ColPoint& hit, void*& entity) {
     using Fn = bool (*)(const Vec3&, const Vec3&, ColPoint&, void*&, bool, bool, bool, bool, bool, bool, bool);
@@ -36,17 +35,19 @@ bool LineOfSight(uintptr_t ped, Vec3 from, Vec3 to, ColPoint& hit, void*& entity
     return r && entity;
 }
 
-// Punto del mundo que tapa la mira.
-Vec3 AimPoint(uintptr_t ped, const FlightConfig& cfg, Vec3* dirOut) {
+Vec3 AimDir(const FlightConfig& cfg) {
     const uintptr_t rwCam = Ref<uintptr_t>(TheCamera_addr + CAM_RwCamera);
     const float windowY = rwCam ? Ref<float>(rwCam + RWCAM_ViewWindowY) : 0.5f;
-    const Vec3 dir = CrosshairDir(CameraFront(), CameraVec(CCAM_Up), windowY, cfg.crosshairY);
+    return CrosshairDir(CameraFront(), CameraVec(CCAM_Up), windowY, cfg.crosshairY);
+}
+
+// Punto del mundo que tapa la mira.
+Vec3 AimPoint(uintptr_t ped, const FlightConfig& cfg, Vec3 dir) {
     const Vec3 source = CameraVec(CCAM_Source);
     // Empezar a la altura del jugador: lo que haya entre la cámara y él no cuenta.
     const float skip = Dot(PedPos(ped) - source, dir);
     const Vec3 from = source + dir * (skip > 0 ? skip : 0);
     const Vec3 to = from + dir * cfg.gunRange;
-    *dirOut = dir;
     ColPoint hit;
     void* entity;
     return LineOfSight(ped, from, to, hit, entity) ? hit.point : to;
@@ -155,9 +156,14 @@ void WeaponsRestoreSlot() {
 bool WeaponsAllowed() { return g_allowed; }
 
 bool WeaponsAiming(Vec3* dir) {
-    if (g_aiming && dir) *dir = g_aimDir;
-    return g_aiming;
+    const bool aiming = g_allowed && ArmsAiming(g_arms);
+    if (aiming && dir) *dir = g_aimDir;
+    return aiming;
 }
+
+Vec3 WeaponsAimDir() { return g_aimDir; }
+
+const ArmState& WeaponsArms() { return g_arms; }
 
 void WeaponsUpdate(uintptr_t ped, const FlightConfig& cfg, bool allowed) {
     g_allowed = allowed;
@@ -167,10 +173,12 @@ void WeaponsUpdate(uintptr_t ped, const FlightConfig& cfg, bool allowed) {
     in.missileHeld = Ref<uint8_t>(MouseNew_addr + MOUSE_Rmb) != 0;
     in.allowed = allowed;
     const WeaponsOutput out = WeaponsStep(g_weapons, in, cfg);
-    g_aiming = out.aiming;
-    if (!out.aiming) return;
+    if (!allowed) g_arms.leftHold = g_arms.rightHold = 0;
+    ArmStep(g_arms, allowed && in.gunHeld, out.aiming, in.dt);   // misil: solo el derecho
+    if (WeaponsAiming(nullptr)) g_aimDir = AimDir(cfg);
+    if (!out.fireGun && !out.fireMissile) return;
 
-    const Vec3 target = AimPoint(ped, cfg, &g_aimDir);
+    const Vec3 target = AimPoint(ped, cfg, g_aimDir);
     if (out.fireGun) FireBullet(ped, target, out.gunLeft, cfg);
     if (out.fireMissile) FireMissile(ped, target, cfg);
 }

@@ -1,0 +1,71 @@
+#include "arm.h"
+#include "test_main.h"
+
+namespace {
+const Basis kIdentity{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+const Basis kTurned{{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}};          // 90° en z
+const Basis kRest{{-0.92f, -0.18f, 0.348f}, {0.27f, -0.937f, 0.229f}, {0.285f, 0.305f, 0.909f}};
+const Vec3 kDirs[] = {{0, 1, 0}, {0, 0, 1}, {0, -1, 0}, {1, 0, 0}, {-1, 0, 0}, {0.92f, 0.18f, -0.348f}};
+
+void CheckOrthonormal(const Basis& b) {
+    CHECK_NEAR(b.right.Length(), 1, 1e-4);
+    CHECK_NEAR(b.up.Length(), 1, 1e-4);
+    CHECK_NEAR(b.at.Length(), 1, 1e-4);
+    CHECK_NEAR(Dot(b.right, b.up), 0, 1e-4);
+    CHECK_NEAR(Dot(b.right, b.at), 0, 1e-4);
+    CHECK_NEAR(Dot(Cross(b.right, b.up), b.at), 1, 1e-4);       // sin espejo
+}
+}  // namespace
+
+TEST(LimbPointsAtTarget) {
+    for (const Basis& parent : {kIdentity, kTurned})
+        for (Vec3 d : kDirs) {
+            d = d * (1 / d.Length());
+            const Basis w = LocalToWorld(LimbToward(kRest, parent, d), parent);
+            CHECK_NEAR(Dot(w.right, d), 1, 1e-4);
+        }
+}
+
+TEST(LimbBasisIsOrthonormal) {   // incluye la dirección opuesta al reposo (última de kDirs)
+    for (Vec3 d : kDirs) CheckOrthonormal(LimbToward(kRest, kTurned, d * (1 / d.Length())));
+}
+
+TEST(LimbAtRestDoesNotTwist) {
+    const Basis b = LimbToward(kRest, kIdentity, kRest.right * (1 / kRest.right.Length()));
+    CHECK_NEAR(Dot(b.up, kRest.up), 1, 2e-3);
+}
+
+TEST(BlendStaysOrthonormal) {
+    const Basis target = LimbToward(kRest, kIdentity, {0.92f, 0.18f, -0.348f});   // media vuelta
+    for (float t : {0.0f, 0.25f, 0.5f, 0.75f, 1.0f}) CheckOrthonormal(BlendBasis(kRest, target, t));
+    CHECK_NEAR(Dot(BlendBasis(kRest, target, 1).right, target.right), 1, 1e-4);
+    CHECK_NEAR(Dot(BlendBasis(kRest, target, 0).right, kRest.right), 1, 2e-3);
+}
+
+TEST(AimEasesInAndOut) {
+    ArmState s;
+    ArmStep(s, true, true, 0.075f);
+    CHECK_NEAR(s.left, 0.5, 1e-4);
+    ArmStep(s, true, true, 0.075f);
+    CHECK_NEAR(s.left, 1, 1e-4);
+    CHECK_NEAR(s.right, 1, 1e-4);
+    ArmStep(s, false, false, 0.3f);             // aún dentro de la espera
+    CHECK_NEAR(s.left, 1, 1e-4);
+    CHECK(ArmsAiming(s));
+    ArmStep(s, false, false, 0.1f);
+    CHECK(!ArmsAiming(s));
+    ArmStep(s, false, false, 0.2f);
+    CHECK_NEAR(s.left, 0, 1e-4);
+    ArmStep(s, true, true, 2.0f);
+    CHECK(s.left <= 1);
+    ArmStep(s, false, false, 2.0f);
+    CHECK(s.left >= 0);
+}
+
+TEST(MissileOnlyRaisesRightArm) {
+    ArmState s;
+    ArmStep(s, false, true, 0.01f);             // un clic de un frame
+    for (int i = 0; i < 20; ++i) ArmStep(s, false, false, 0.01f);
+    CHECK_NEAR(s.right, 1, 1e-4);
+    CHECK_NEAR(s.left, 0, 1e-4);
+}
