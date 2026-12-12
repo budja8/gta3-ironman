@@ -2,7 +2,9 @@
 #include <cstring>
 #include <string>
 #include "log.h"
+#include "suit_game.h"
 #include "hooks.h"
+#include "crosshair.h"
 #include "game_iii.h"
 #include "config.h"
 #include <fstream>
@@ -40,7 +42,10 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
         Log("gta3.exe 1.0 detectado");
         Log("config: Enabled=%d MaxSpeed=%.1f PowerSteps=%d DescendKey=0x%X",
             cfg.enabled, cfg.maxSpeed, cfg.powerSteps, cfg.descendKey);
+        if (!cfg.enabled) return TRUE;   // Enabled=0: no se toca nada del juego
+        SuitInit(base);
         InstallHooks(cfg);
+        CrosshairInstall(cfg);
     }
     return TRUE;
 }

@@ -24,6 +24,16 @@ FlightConfig DefaultConfig() {
     c.glideAnimSpeed = 0.0f;
     c.safeLandingSpeed = 15.0f;
     c.landingDamageAtMax = 100.0f;
+    c.gunFireRate = 12.0f;
+    c.gunRange = 300.0f;
+    c.missileCooldown = 1.0f;
+    c.missileSpeed = 90.0f;
+    c.missileLife = 3.0f;
+    c.crosshair = true;
+    c.crosshairY = 0.42f;
+    c.crosshairSize = 4.0f;
+    c.handRaiseDeg = 80.0f;
+    c.missileHandDropDeg = 60.0f;
     return c;
 }
 
@@ -67,20 +77,36 @@ FlightConfig ParseConfig(const std::string& iniText) {
     FlightConfig c = DefaultConfig();
     std::istringstream in(iniText);
     std::string line;
-    bool inFlight = false;
+    std::string section;
     while (std::getline(in, line)) {
         line = Trim(line);
         if (line.empty() || line[0] == ';' || line[0] == '#') continue;
         if (line.front() == '[') {
-            inFlight = Lower(line) == "[flight]";
+            section = Lower(line);
             continue;
         }
-        if (!inFlight) continue;
+        if (section != "[flight]" && section != "[armor]") continue;
         size_t eq = line.find('=');
         if (eq == std::string::npos) continue;
         std::string key = Lower(Trim(line.substr(0, eq)));
         std::string val = Trim(line.substr(eq + 1));
         int i;
+        if (section == "[armor]") {
+            float f;
+            if (key == "gunfirerate") SetFloat(val, c.gunFireRate, 0, true);
+            else if (key == "gunrange") SetFloat(val, c.gunRange, 0, true);
+            else if (key == "missilecooldown") SetFloat(val, c.missileCooldown, 0, true);
+            else if (key == "missilespeed") SetFloat(val, c.missileSpeed, 0, true);
+            else if (key == "missilelife") SetFloat(val, c.missileLife, 0, true);
+            else if (key == "crosshair") { if (ParseInt(val, i)) c.crosshair = i != 0; }
+            else if (key == "crosshairy") { if (ParseFloat(val, f) && f >= 0 && f <= 1) c.crosshairY = f; }
+            else if (key == "handraise") { if (ParseFloat(val, f) && f >= 0 && f <= 90) c.handRaiseDeg = f; }
+            else if (key == "missilehanddrop") {
+                if (ParseFloat(val, f) && f >= 0 && f <= 90) c.missileHandDropDeg = f;
+            }
+            else if (key == "crosshairsize") SetFloat(val, c.crosshairSize, 0, true);
+            continue;
+        }
         if (key == "enabled") { if (ParseInt(val, i)) c.enabled = i != 0; }
         else if (key == "log") { if (ParseInt(val, i)) c.log = i != 0; }
         else if (key == "powersteps") { if (ParseInt(val, i) && i >= 1) c.powerSteps = i; }

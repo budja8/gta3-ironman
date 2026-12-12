@@ -38,6 +38,72 @@ constexpr int CS_ButtonCircle           = 0x22;
 constexpr int PAD_Mode                  = 0xD4;  // asm: GetWeapon usa Mode 0/1->0x22, 2->0x20, 3->0x0C
 constexpr int PAD_DisablePlayerControls = 0xDF;
 
+// ---------------- Armadura: modelo, skin y trucos ----------------
+constexpr uintptr_t CheatString_addr        = 0x885B90; // asm 0x492450: teclas, la última primero
+constexpr int       CheatString_len         = 20;
+constexpr uintptr_t LoadClumpFile_addr      = 0x4767C0; // psdk CFileLoader::LoadAtomicFile2Return; asm: lee un clump
+constexpr uintptr_t ClumpForAllAtomics_addr = 0x59EDD0; // asm: recorre clump+8
+constexpr uintptr_t AtomicSetGeometry_addr  = 0x59EFA0; // asm: (atomic, geometry, flags), con conteo de referencias
+constexpr uintptr_t GeometryAddRef_addr     = 0x5ACF40; // asm: ++refCount (+0xE)
+constexpr uintptr_t GeometryDestroy_addr    = 0x5ACF50; // psdk RpGeometryDestroy; asm: --refCount y libera en 0
+constexpr uintptr_t FrameNodeName_addr      = 0x527150; // psdk NodeName.cpp
+constexpr uintptr_t PushCurrentTxd_addr     = 0x527900; // psdk CTxdStore.cpp
+constexpr uintptr_t PopCurrentTxd_addr      = 0x527910; // psdk CTxdStore.cpp
+constexpr uintptr_t SetCurrentTxd_addr      = 0x5278C0; // psdk CTxdStore.cpp
+constexpr uintptr_t SkinTxdSlot_addr        = 0x8F1AA0; // asm 0x59BA00 (GetSkinTexture)
+constexpr uintptr_t Player0_addr            = 0x9412F0; // psdk CWorld.cpp Players[0]
+constexpr int       PI_SkinName             = 0x118;    // psdk CPlayerInfo.h, char[32]
+constexpr uintptr_t SetPlayerSkin_addr      = 0x4A16D0; // psdk CPlayerInfo.cpp (thiscall)
+constexpr int       ATOMIC_Frame            = 0x04;     // RwObject.parent
+constexpr int       ATOMIC_Geometry         = 0x18;     // asm 0x59EFAA
+
+// ---------------- Armas del ped ----------------
+constexpr uintptr_t SetCurrentWeapon_addr = 0x4CFA60;   // psdk CPed.cpp (thiscall, int)
+constexpr int PED_Weapons       = 0x35C;  // psdk CPed.h, 13 ranuras CWeapon
+constexpr int WEAPON_Size       = 0x18;   // psdk CWeapon.h: tipo 0x0, estado 0x4, cargador 0x8, total 0xC, timer 0x10
+constexpr int WEAPON_AmmoTotal  = 0x0C;
+constexpr int PED_StoredWeapon  = 0x494;  // psdk CPed.h (arma guardada al subir a un coche)
+constexpr int PED_CurrentWeapon = 0x498;  // psdk CPed.h, uint8
+constexpr int PED_SelectedWeapon = 0x554; // psdk CPlayerPed.h, uint8; asm 0x4F2526: si difiere de la actual, se reequipa
+constexpr int WEAPON_SlotCount  = 13;
+
+// ---------------- Disparos ----------------
+constexpr uintptr_t MouseNew_addr          = 0x8809F0; // psdk CPad.cpp NewMouseControllerState
+constexpr int MOUSE_Lmb = 0x0, MOUSE_Rmb = 0x1, MOUSE_WheelUp = 0x3, MOUSE_WheelDown = 0x4; // psdk CMouseControllerState.h
+constexpr uintptr_t ProcessLineOfSight_addr = 0x4AF970; // psdk CWorld.cpp
+constexpr uintptr_t IgnoreEntity_addr      = 0x8F6494; // psdk CWorld::pIgnoreEntity
+constexpr uintptr_t DoBulletImpact_addr    = 0x55F950; // psdk CWeapon.cpp (thiscall); asm: victim nulo = solo estela
+constexpr uintptr_t AddProjectile_addr     = 0x55B030; // psdk CProjectileInfo.cpp
+constexpr uintptr_t Projectiles_addr       = 0x87C748; // psdk ms_apProjectile[32]
+constexpr uintptr_t ProjectileInfo_addr    = 0x64ED50; // asm 0x55B7CE: gaProjectileInfo[32]
+constexpr int PROJ_Count = 32, PROJ_InfoSize = 0x1C, PROJ_DestroyTime = 0x8, PROJ_Active = 0xC; // psdk CProjectileInfo.h
+constexpr uintptr_t AddExplosion_addr      = 0x5591C0; // psdk CExplosion.cpp (víctima, autor, tipo, pos, retardo)
+constexpr int       EXPLOSION_ROCKET       = 2;        // psdk eExplosionType.h
+constexpr uintptr_t AddParticle_addr       = 0x50D140; // psdk CParticle.cpp
+constexpr int       PARTICLE_Gunflash      = 0xC;      // asm 0x563B2F (FireOneInstantHitRound)
+constexpr uintptr_t AddLight_addr          = 0x510790; // psdk CPointLights.cpp
+constexpr uintptr_t RequestModel_addr      = 0x407EA0; // psdk CStreaming.cpp
+constexpr uintptr_t LoadRequested_addr     = 0x40A440; // psdk CStreaming::LoadAllRequestedModels
+constexpr uintptr_t StreamingInfo_ref      = 0x40A4AD; // psdk CStreaming.cpp: operando con &ms_aInfoForModel
+constexpr int       STREAM_KeepInMemory    = 0x8;      // psdk CStreamingInfo.h
+constexpr int       MODEL_MISSILE          = 179;      // data/default.ide
+constexpr uintptr_t DMAudio_addr           = 0x95CDBE; // psdk cDMAudio.cpp
+constexpr uintptr_t PlayOneShot_addr       = 0x57C840; // psdk cDMAudio.cpp (thiscall)
+constexpr int       SOUND_WeaponShot       = 0x2F;     // asm 0x55C7C3 (CWeapon::Fire)
+constexpr uintptr_t RegisterEvent_addr     = 0x475C50; // psdk CEventList.cpp
+constexpr int EVENT_Gunshot = 4, EVENT_EntityPed = 1;  // psdk eEventType.h, eEventEntity.h
+constexpr uintptr_t TimeMs_addr            = 0x885B48; // psdk CTimer.cpp
+constexpr int WEAPONTYPE_M16 = 6, WEAPONTYPE_ROCKETLAUNCHER = 8, WEAPONTYPE_EXPLOSION = 18; // psdk eWeaponType.h
+constexpr int PHYS_AudioEntity = 0x64;                 // psdk CPhysical.h
+constexpr int CLUMP_Frame = 0x04, FRAME_LtmPos = 0x80; // RwObject.parent; RwFrame: ltm 0x50 + pos 0x30
+
+// ---------------- Mira ----------------
+constexpr uintptr_t HudDrawCall_addr  = 0x48E420;      // asm: call CHud::Draw (0x5052A0), tras la lógica y el audio
+constexpr uintptr_t DrawRect_addr     = 0x51F970;      // psdk CSprite2d::DrawRect(CRect const&, CRGBA const&)
+constexpr uintptr_t RsGlobal_addr     = 0x8F4360;      // psdk RenderWare.cpp: ancho +4, alto +8
+constexpr uintptr_t ReplayMode_addr   = 0x95CD5B;      // psdk CReplay::Mode; asm 0x5052E0: 1 = reproduciendo
+constexpr uintptr_t MenuActive_addr   = 0x8F59D8 + 0x111; // psdk CMenuManager.h m_bMenuActive
+
 // ---------------- CEntity / CPhysical / CPed ----------------
 constexpr int ENT_Matrix          = 0x04;   // psdk CPlaceable.h; CMatrix: right 0x0, up(forward) 0x10, at(up) 0x20, pos 0x30
 constexpr int ENT_RwClump         = 0x4C;   // psdk CEntity.h
@@ -71,6 +137,10 @@ constexpr int CAM_ActiveCam = 0x76;    // psdk CCamera.h (uint8)
 constexpr int CAM_Cams      = 0x1A4;   // psdk CCamera.h m_asCams
 constexpr int CCAM_Size     = 0x1A4;   // psdk CCam.h
 constexpr int CCAM_Front    = 0x140;   // psdk CCam.h m_vecFront
+constexpr int CCAM_Source   = 0x14C;   // psdk CCam.h m_vecSource
+constexpr int CCAM_Up       = 0x164;   // psdk CCam.h m_vecUp
+constexpr int CAM_RwCamera  = 0x7A0;   // psdk CCamera.h m_pRwCamera
+constexpr int RWCAM_ViewWindowY = 0x6C; // asm 0x5A52B0 (RwCameraSetViewWindow)
 
 // ---------------- Animaciones (psdk enums/eAnimations.h, grupo 0 = MAN) ----------------
 constexpr int ANIM_GROUP_MAN  = 0;
@@ -85,18 +155,31 @@ constexpr uintptr_t AssocSetCurrentTime_addr = 0x401700; // psdk CAnimBlendAssoc
 constexpr uintptr_t MatrixUpdateRW_addr      = 0x4B8EC0; // psdk CMatrix.cpp; asm: copia a m_pAttachMatrix (+0x40) y RwMatrixUpdate
 constexpr uintptr_t EntityUpdateRwFrame_addr = 0x474330; // psdk CEntity.cpp; asm: RwFrameUpdateObjects(clump->parent)
 
+constexpr uintptr_t FrameGetLTM_addr         = 0x5A1CE0; // psdk RenderWare.cpp (pone al día la jerarquía si hace falta)
+constexpr uintptr_t FrameUpdateObjects_addr  = 0x5A1C60; // psdk RenderWare.cpp
+constexpr uintptr_t RwMatrixUpdate_addr      = 0x5A28E0; // psdk RenderWare.cpp
+constexpr int       FRAME_Modelling          = 0x10;     // RwFrame: RwObject 8 + enlace 8
+
 // ---------------- Accesores ----------------
 inline uintptr_t FindPlayerPed() { return reinterpret_cast<uintptr_t (*)()>(FindPlayerPed_addr)(); }
 inline uintptr_t Pad0() { return Pads_addr; }
 inline int16_t& PadButton(int off) { return Ref<int16_t>(Pad0() + PAD_NewState + off); }
 
+inline bool ReplayPlaying() { return Ref<uint8_t>(ReplayMode_addr) == 1; }
+inline bool InVehicle(uintptr_t ped) { return Ref<uint8_t>(ped + PED_InVehicle) != 0; }
+inline void SetCurrentWeapon(uintptr_t ped, int type) {
+    Ref<uint8_t>(ped + PED_SelectedWeapon) = static_cast<uint8_t>(type);
+    reinterpret_cast<void(__thiscall*)(void*, int)>(SetCurrentWeapon_addr)(reinterpret_cast<void*>(ped), type);
+}
+
 inline Vec3& PedPos(uintptr_t ped) { return Ref<Vec3>(ped + ENT_Matrix + 0x30); }
 inline Vec3& MoveSpeed(uintptr_t ped) { return Ref<Vec3>(ped + PHYS_MoveSpeed); }
 
-inline Vec3 CameraFront() {
+inline Vec3 CameraVec(int field) {
     uint8_t active = Ref<uint8_t>(TheCamera_addr + CAM_ActiveCam);
-    return Ref<Vec3>(TheCamera_addr + CAM_Cams + active * CCAM_Size + CCAM_Front);
+    return Ref<Vec3>(TheCamera_addr + CAM_Cams + active * CCAM_Size + field);
 }
+inline Vec3 CameraFront() { return CameraVec(CCAM_Front); }
 
 inline float TimeStepSeconds() { return Ref<float>(TimeStep_addr) / 50.0f; }
 

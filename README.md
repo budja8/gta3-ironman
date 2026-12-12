@@ -1,7 +1,8 @@
-# IronmanFlight — vuelo tipo Iron Man para GTA III
+# IronmanFlight — modo Iron Man para GTA III
 
-Plugin `.asi` que deja volar al jugador como una armadura de Iron Man. A pie el juego no cambia;
-manteniendo **saltar** se despega.
+Plugin `.asi` que convierte al jugador en Iron Man. Escribe **`ironman`** durante la partida y
+te pones la armadura: vuelas, disparas con las palmas y lanzas misiles desde el antebrazo, a pie y
+en el aire. Escríbelo otra vez para quitártela. Sin la armadura, el juego no cambia.
 
 ## Requisitos
 
@@ -11,8 +12,42 @@ manteniendo **saltar** se despega.
 
 ## Instalación
 
-Copia `IronmanFlight.asi` y `IronmanFlight.ini` a la carpeta `scripts/` del juego
-(o a la carpeta raíz, si tu ASI Loader carga desde ahí).
+1. Copia `IronmanFlight.asi` y `IronmanFlight.ini` a la carpeta `scripts/` del juego
+   (o a la carpeta raíz, si tu ASI Loader carga desde ahí).
+2. Descarga la skin como se explica abajo. Sin ella los poderes funcionan igual, pero con el
+   aspecto normal del personaje.
+
+### La skin de la armadura
+
+El modelo y las texturas son obra de **JURA** y **no se incluyen en este repositorio**.
+Descárgalos de la página del autor:
+
+**<https://www.gtainside.com/gta3/skins/79319-iron-man-gta-iii>**
+
+Copia los archivos así. **No** hace falta seguir las instrucciones originales ni modificar
+`gta3.img`: este mod carga el modelo por su cuenta.
+
+| Archivo del paquete | Dónde copiarlo |
+|---|---|
+| `player.dff` | `scripts/IronmanFlight/player.dff` (crea la carpeta junto al `.asi`) |
+| `skin/ironman.bmp`, `skin/mark42.bmp`, `skin/patriot.bmp` | `skins/` |
+
+`playerh.dff` no se usa.
+
+## Códigos
+
+Se escriben durante la partida, como cualquier truco.
+
+| Código | Armadura |
+|---|---|
+| `ironman` | Iron Man |
+| `mark42` | Mark 42 |
+| `patriot` | Iron Patriot |
+
+Repetir el código de la armadura puesta la quita; escribir otro cambia de skin. Al ponértela se
+guarda el arma que llevabas y al quitártela la recuperas con la misma munición. La armadura se
+conserva al cargar partida o morir, pero no al cerrar el juego. Si te la quitas volando, te caes.
+En las cinemáticas aparece el personaje normal.
 
 ## Controles (solo teclado y ratón)
 
@@ -24,8 +59,14 @@ Copia `IronmanFlight.asi` y `IronmanFlight.ini` a la carpeta `scripts/` del jueg
 | Potencia / velocidad | **Rueda del ratón** (0 = flotar quieto) |
 | Dirección | Hacia donde mira la **cámara** |
 | Aterrizar | Bajar hasta tocar el suelo |
+| Ametralladora | Mantener **clic izquierdo** |
+| Misil | **Clic derecho** (uno por segundo) |
 
-En vuelo la rueda no cambia de arma y Ctrl no dispara (el clic izquierdo sí).
+Los disparos van al punto blanco de la pantalla y la munición es infinita. Tus propias explosiones
+no te quitan vida mientras llevas la armadura; a pie, el resto del daño es el normal. Disparar a
+gente y coches da estrellas, como con cualquier arma. Con la armadura no se usan las armas normales,
+y dentro de un vehículo no hay disparos de armadura.
+
 El jugador no recibe daño mientras vuela ni durante 1 s después de aterrizar, **salvo el del propio
 aterrizaje**: tocar el suelo por encima de `SafeLandingSpeed` hace daño proporcional a la velocidad
 (a velocidad máxima, 100 de daño). Para aterrizar sin daño, frena con la rueda y baja con Ctrl.
@@ -59,12 +100,35 @@ despegar puede saltarse la cinemática.
 | `LandingDamageAtMax` | 100.0 | Daño al aterrizar a `MaxSpeed` (0 = nunca) |
 | `GlideAnimSpeed` | 0.0 | Velocidad de la animación `FALL_glide` al flotar (0 = congelada) |
 
+### Sección `[Armor]`
+
+| Clave | Por defecto | Qué hace |
+|---|---|---|
+| `GunFireRate` | 12 | Balas por segundo |
+| `GunRange` | 300 | Alcance de las balas (m) |
+| `MissileCooldown` | 1.0 | Segundos entre misiles |
+| `MissileSpeed` | 90 | Velocidad del misil (m/s); se suma a la del jugador |
+| `MissileLife` | 3.0 | Segundos de vuelo antes de explotar solo |
+| `Crosshair` | 1 | 0 oculta la mira |
+| `CrosshairY` | 0.42 | Altura de la mira (0 = arriba, 1 = abajo) |
+| `CrosshairSize` | 4 | Tamaño de la mira |
+| `HandRaise` | 80 | Cuánto se levanta la mano con la ametralladora (0–90 grados) |
+| `MissileHandDrop` | 60 | Cuánto baja la mano al lanzar un misil (0–90 grados) |
+
 ## Compilar (Linux)
 
 Requiere `g++` y `mingw-w64-gcc`.
 
 ```sh
-make test      # tests de la lógica de vuelo
+make test      # tests de la lógica de vuelo, armas y poses
 make asi       # build/IronmanFlight.asi
 make install   # copia a GAME_DIR/scripts (ver Makefile)
 ```
+
+## Créditos
+
+- Skin de la armadura (modelo y texturas): **JURA**, en
+  [GTAinside](https://www.gtainside.com/gta3/skins/79319-iron-man-gta-iii).
+- Direcciones y estructuras del juego: [plugin-sdk](https://github.com/DK22Pac/plugin-sdk).
+
+Mod de aficionado sin relación con Rockstar Games ni Marvel.

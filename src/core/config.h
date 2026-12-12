@@ -20,6 +20,17 @@ struct FlightConfig {
     float glideAnimSpeed;    // velocidad de FALL_glide (0 = congelada)
     float safeLandingSpeed;  // m/s: aterrizar por debajo no hace daño
     float landingDamageAtMax;// daño al aterrizar a maxSpeed (lineal desde safeLandingSpeed)
+    // Sección [Armor]
+    float gunFireRate;       // balas/s
+    float gunRange;          // m
+    float missileCooldown;   // s
+    float missileSpeed;      // m/s, se suma a la del jugador
+    float missileLife;       // s
+    bool  crosshair;
+    float crosshairY;        // fracción de pantalla desde arriba
+    float handRaiseDeg;      // 0 = mano recta, 90 = palma de frente
+    float missileHandDropDeg;// cuánto baja la mano al lanzar un misil
+    float crosshairSize;     // px con 480 líneas de alto
 };
 
 FlightConfig DefaultConfig();
