@@ -12,8 +12,9 @@ en el aire. Escríbelo otra vez para quitártela. Sin la armadura, el juego no c
 
 ## Instalación
 
-1. Copia `IronmanFlight.asi` y `IronmanFlight.ini` a la carpeta `scripts/` del juego
-   (o a la carpeta raíz, si tu ASI Loader carga desde ahí).
+1. Descarga el `.zip` de [Releases](https://github.com/budja8/gta3-ironman/releases) y copia su
+   carpeta `scripts/` dentro de la carpeta del juego. Si tu ASI Loader carga desde la carpeta raíz,
+   copia ahí los archivos.
 2. Descarga la skin como se explica abajo. Sin ella los poderes funcionan igual, pero con el
    aspecto normal del personaje.
 
@@ -141,5 +142,13 @@ make install   # copia a GAME_DIR/scripts (ver Makefile)
 - Skin de la armadura (modelo y texturas): **JURA**, en
   [GTAinside](https://www.gtainside.com/gta3/skins/79319-iron-man-gta-iii).
 - Direcciones y estructuras del juego: [plugin-sdk](https://github.com/DK22Pac/plugin-sdk).
+
+## Licencia
+
+Copyright (C) 2026 budja8. Código bajo la [GNU GPL v3](LICENSE), sin garantía: puedes usarlo,
+modificarlo y compartirlo, pero si distribuyes el mod o una versión tuya debes mantener este aviso
+de autoría y publicar el código fuente con la misma licencia.
+
+La licencia cubre solo el código de este repositorio, no la skin de JURA ni los archivos del juego.
 
 Mod de aficionado sin relación con Rockstar Games ni Marvel.
