@@ -6,9 +6,11 @@ Plugin `.asi` que convierte al jugador en Iron Man. Escribe **`ironman`** durant
 te pones la armadura: vuelas, disparas con las palmas y lanzas misiles desde el antebrazo, a pie y
 en el aire. Escríbelo otra vez para quitártela. Sin la armadura, el juego no cambia.
 
-| Propulsores | Ametralladora | Misiles |
-|---|---|---|
-| ![Flotando sobre la autopista con las llamas en botas y palmas](docs/img/propulsores.jpg) | ![Disparando con las dos palmas mientras explota un camión](docs/img/ametralladora.jpg) | ![Apuntando con el antebrazo a un coche de policía](docs/img/misil.jpg) |
+| Propulsores | Ametralladora |
+|---|---|
+| ![Flotando sobre la autopista con las llamas en botas y palmas](docs/img/propulsores.jpg) | ![Disparando con las dos palmas mientras explota un camión](docs/img/ametralladora.jpg) |
+| **Misiles** | **Rayo del pecho** |
+| ![Apuntando con el antebrazo a un coche de policía](docs/img/misil.jpg) | ![Disparando el rayo del pecho en vuelo, de noche](docs/img/rayo.jpg) |
 
 ## Requisitos
 
