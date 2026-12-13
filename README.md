@@ -53,23 +53,27 @@ En las cinemáticas aparece el personaje normal.
 
 | Acción | Control |
 |---|---|
-| Despegar | Mantener **Shift** (saltar) ~0,4 s |
-| Subir | **Shift** |
-| Bajar | **Ctrl izquierdo** (configurable) |
+| Despegar | Mantener la tecla de **saltar** ~0,4 s; si la sigues manteniendo, sigues subiendo |
+| Subir | **E** (configurable) |
+| Bajar | **Q** (configurable) |
 | Potencia / velocidad | **Rueda del ratón** (0 = flotar quieto) |
 | Dirección | Hacia donde mira la **cámara** |
 | Aterrizar | Bajar hasta tocar el suelo |
 | Ametralladora | Mantener **clic izquierdo** |
 | Misil | **Clic derecho** (uno por segundo) |
+| Rayo del pecho | Mantener **clic de la rueda**: carga 1 s y dispara hasta 3 s; recarga en 5 s |
 
 Los disparos van al punto blanco de la pantalla y la munición es infinita. Tus propias explosiones
 no te quitan vida mientras llevas la armadura; a pie, el resto del daño es el normal. Disparar a
 gente y coches da estrellas, como con cualquier arma. Con la armadura no se usan las armas normales,
-y dentro de un vehículo no hay disparos de armadura.
+y dentro de un vehículo no hay disparos de armadura. Mientras carga o dispara el rayo no salen balas
+ni misiles. Con la armadura puesta, ese clic deja de servir para mirar atrás, salvo en un vehículo;
+la tecla de mirar atrás sigue funcionando.
 
 El jugador no recibe daño mientras vuela ni durante 1 s después de aterrizar, **salvo el del propio
 aterrizaje**: tocar el suelo por encima de `SafeLandingSpeed` hace daño proporcional a la velocidad
-(a velocidad máxima, 100 de daño). Para aterrizar sin daño, frena con la rueda y baja con Ctrl.
+(a velocidad máxima, 100 de daño). Para aterrizar sin daño, frena con la rueda y baja con Q:
+bajar solo con esa tecla nunca hace daño.
 Sobre el agua el vuelo no baja más allá de `WaterMargin` metros.
 El vuelo se cancela al subir a un vehículo, morir, ser arrestado o empezar una cinemática.
 
@@ -85,14 +89,15 @@ despegar puede saltarse la cinemática.
 | `TakeoffHoldTime` | 0.4 | Segundos manteniendo saltar para despegar |
 | `PowerSteps` | 10 | Pasos de rueda entre flotar y potencia máxima |
 | `MaxSpeed` | 80.0 | Velocidad máxima (m/s) |
-| `VerticalSpeed` | 8.0 | Velocidad de subida/bajada (m/s) |
+| `VerticalSpeed` | 20.0 | Velocidad de subida/bajada (m/s) |
 | `Acceleration` | 4.0 | Rapidez para alcanzar la velocidad deseada |
 | `MaxTiltDeg` | 80.0 | Inclinación del cuerpo a velocidad máxima (grados) |
 | `TiltRate` | 4.0 | Rapidez de la inclinación |
 | `DiveThreshold` | 0.6 | Fracción de `MaxSpeed` a partir de la cual se usa la pose de picado |
 | `MinFlightTime` | 0.5 | Segundos mínimos en el aire antes de poder aterrizar |
 | `LandingGraceTime` | 1.0 | Segundos de invulnerabilidad tras aterrizar |
-| `DescendKey` | 0xA2 | Tecla de bajar (código virtual de Windows; 0xA2 = Ctrl izq.) |
+| `AscendKey` | 0x45 | Tecla de subir (código virtual de Windows; 0x45 = E) |
+| `DescendKey` | 0x51 | Tecla de bajar (0x51 = Q) |
 | `WaterMargin` | 2.0 | Altura mínima sobre el agua (m) |
 | `Log` | 1 | Escribe `IronmanFlight.log` |
 | `DiveAnimTime` | 0.15 | Fotograma (s) congelado de la animación de picado `EV_dive` |
@@ -113,6 +118,12 @@ despegar puede saltarse la cinemática.
 | `CrosshairY` | 0.42 | Altura de la mira (0 = arriba, 1 = abajo) |
 | `CrosshairSize` | 4 | Tamaño de la mira |
 | `HandRaise` | 80 | Cuánto se levanta la mano con la ametralladora (0–90 grados) |
+| `Thrusters` | 1 | 0 quita las llamas y la luz de botas y palmas |
+| `ThrusterSmoke` | 1 | 0 quita la estela de humo |
+| `BeamCharge` | 1.0 | Segundos de carga del rayo |
+| `BeamDuration` | 3.0 | Segundos que dura el rayo |
+| `BeamCooldown` | 5.0 | Segundos de recarga |
+| `BeamDamage` | 1000 | Daño por segundo, además del de las balas (unos 500); un coche tiene 1000 de vida |
 | `MissileHandDrop` | 60 | Cuánto baja la mano al lanzar un misil (0–90 grados) |
 
 ## Compilar (Linux)

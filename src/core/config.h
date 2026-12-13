@@ -13,7 +13,7 @@ struct FlightConfig {
     float diveThreshold;     // fracción de maxSpeed
     float minFlightTime;     // s
     float landingGraceTime;  // s
-    int   descendKey;        // código VK
+    int   ascendKey, descendKey;   // códigos VK
     float waterMargin;       // m
     bool  log;
     float diveAnimTime;      // s: fotograma congelado de EV_dive
@@ -30,6 +30,9 @@ struct FlightConfig {
     float crosshairY;        // fracción de pantalla desde arriba
     float handRaiseDeg;      // 0 = mano recta, 90 = palma de frente
     float missileHandDropDeg;// cuánto baja la mano al lanzar un misil
+    bool  thrusters, thrusterSmoke;
+    float beamCharge, beamDuration, beamCooldown;  // s
+    float beamDamage;        // por segundo
     float crosshairSize;     // px con 480 líneas de alto
 };
 

@@ -44,6 +44,7 @@ FlightOutput FlightStep(FlightState& s, const FlightInput& in, const FlightConfi
         // Despegue
         EnterOnFoot(s);
         s.mode = FlightMode::Flying;
+        s.takeoffLift = true;
         s.graceTime = 0;
         FlightOutput o = OnFootOutput(s, in);
         o.tookOff = true;
@@ -67,14 +68,18 @@ FlightOutput FlightStep(FlightState& s, const FlightInput& in, const FlightConfi
     s.flightTime += dt;
     s.power = std::clamp(s.power + in.wheelDelta, 0, c.powerSteps);
 
+    if (!in.jumpHeld) s.takeoffLift = false;
+    const bool ascend = in.ascendHeld || s.takeoffLift;
     float targetZ = 0;
-    if (in.jumpHeld && !in.descendHeld) targetZ = c.verticalSpeed;
-    else if (in.descendHeld && !in.jumpHeld) targetZ = -c.verticalSpeed;
+    if (ascend && !in.descendHeld) targetZ = c.verticalSpeed;
+    else if (in.descendHeld && !ascend) targetZ = -c.verticalSpeed;
 
     if (in.onGround && targetZ <= 0 && s.flightTime >= c.minFlightTime) {
         const float impact = s.velocity.Length();
-        const float range = std::max(1e-3f, c.maxSpeed - c.safeLandingSpeed);
-        const float damage = std::max(0.0f, impact - c.safeLandingSpeed) / range * c.landingDamageAtMax;
+        // Bajar solo con la tecla nunca hace daño, por rápido que se configure.
+        const float safe = std::max(c.safeLandingSpeed, c.verticalSpeed);
+        const float range = std::max(1e-3f, c.maxSpeed - safe);
+        const float damage = std::clamp((impact - safe) / range, 0.0f, 1.0f) * c.landingDamageAtMax;
         EnterOnFoot(s);
         s.graceTime = c.landingGraceTime;
         s.fireLatch = in.descendHeld;

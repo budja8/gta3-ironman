@@ -7,14 +7,15 @@ TEST(DefaultsMatchSpec) {
     CHECK_NEAR(c.takeoffHoldTime, 0.4, 1e-6);
     CHECK(c.powerSteps == 10);
     CHECK_NEAR(c.maxSpeed, 80.0, 1e-6);
-    CHECK_NEAR(c.verticalSpeed, 8.0, 1e-6);
+    CHECK_NEAR(c.verticalSpeed, 20.0, 1e-6);
     CHECK_NEAR(c.acceleration, 4.0, 1e-6);
     CHECK_NEAR(c.maxTiltDeg, 80.0, 1e-6);
     CHECK_NEAR(c.tiltRate, 4.0, 1e-6);
     CHECK_NEAR(c.diveThreshold, 0.6, 1e-6);
     CHECK_NEAR(c.minFlightTime, 0.5, 1e-6);
     CHECK_NEAR(c.landingGraceTime, 1.0, 1e-6);
-    CHECK(c.descendKey == 0xA2);
+    CHECK(c.ascendKey == 0x45);    // E
+    CHECK(c.descendKey == 0x51);   // Q
     CHECK_NEAR(c.waterMargin, 2.0, 1e-6);
     CHECK(c.log == true);
 }
@@ -23,7 +24,7 @@ TEST(OverridesKnownKeys) {
     FlightConfig c = ParseConfig("[Flight]\nMaxSpeed=70\nPowerSteps=5\n");
     CHECK_NEAR(c.maxSpeed, 70.0, 1e-6);
     CHECK(c.powerSteps == 5);
-    CHECK_NEAR(c.verticalSpeed, 8.0, 1e-6);
+    CHECK_NEAR(c.verticalSpeed, 20.0, 1e-6);
     CHECK(c.enabled == true);
 }
 
@@ -33,7 +34,8 @@ TEST(IgnoresCommentsWhitespaceAndCase) {
 }
 
 TEST(HexKey) {
-    FlightConfig c = ParseConfig("[Flight]\nDescendKey=0x11\n");
+    FlightConfig c = ParseConfig("[Flight]\nDescendKey=0x11\nAscendKey=0x20\n");
+    CHECK(c.ascendKey == 0x20);
     CHECK(c.descendKey == 0x11);
 }
 

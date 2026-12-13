@@ -2,11 +2,13 @@
 #include <windows.h>
 #include <cmath>
 #include "anim.h"
+#include "beam_game.h"
 #include "flight.h"
 #include "game_iii.h"
 #include "log.h"
 #include "suit.h"
 #include "suit_game.h"
+#include "thrusters_game.h"
 #include "weapons_game.h"
 
 using namespace gta;
@@ -53,6 +55,7 @@ FlightInput ReadInput(uintptr_t ped) {
     FlightInput in{};
     in.dt = TimeStepSeconds();
     in.jumpHeld = !controlsOff && PadButton(CS_ButtonSquare) != 0;
+    in.ascendHeld = !controlsOff && (GetAsyncKeyState(g_cfg.ascendKey) & 0x8000) != 0;
     in.descendHeld = !controlsOff && (GetAsyncKeyState(g_cfg.descendKey) & 0x8000) != 0;
     in.wheelDelta = (Ref<uint8_t>(MouseNew_addr + MOUSE_WheelUp) ? 1 : 0) -
                     (Ref<uint8_t>(MouseNew_addr + MOUSE_WheelDown) ? 1 : 0);
@@ -74,6 +77,8 @@ void SuppressPad(uintptr_t ped, const FlightInput& in) {
         PadButton(CS_LeftShoulder2) = 0;    // cambio de arma
         PadButton(CS_RightShoulder2) = 0;
         PadButton(CS_RightShoulder1) = 0;   // apuntar
+        // Ese clic es el rayo del pecho; mirar atrás con el teclado sigue funcionando.
+        if (Ref<uint8_t>(MouseNew_addr + MOUSE_Mmb)) PadButton(CS_ShockButtonR) = 0;
     }
     if (suit || (g_out.suppressFire && in.descendHeld)) PadButton(FireButtonOffset()) = 0;
     if (g_out.controlFlight) {
@@ -134,7 +139,7 @@ void ApplyFlight(uintptr_t ped) {
                  Ref<uint8_t>(CutsceneRunning_addr), Ref<uint8_t>(Pad0() + PAD_DisablePlayerControls));
     }
     if (!g_out.controlFlight) return;
-    if (g_out.tookOff) Log("despegue");
+    if (g_out.tookOff) { Log("despegue"); ThrustersTakeoff(ped, g_cfg); }
 
     phys &= ~(PHYS_bAffectedByGravity | PHYS_bIsInWater);   // sin gravedad; la cámara no cree que nadamos
     Ref<uint8_t>(ped + PED_Flags1) &= ~(PED_bIsInTheAir | PED_bIsLanding);
@@ -159,6 +164,7 @@ void __fastcall HookProcessControl(void* self, void* /*edx*/) {
         g_prevPose = Pose::None;
         g_wasTilted = false;
         g_turnedToAim = false;
+        BeamReset();
     }
 
     WeaponsRestoreSlot();
@@ -190,7 +196,9 @@ void __fastcall HookProcessControl(void* self, void* /*edx*/) {
     ApplyPose(ped, g_out.pose, g_prevPose, g_cfg);
     g_prevPose = g_out.pose;
     // Con el estado ya actualizado: este frame pudo morir o empezar a subir a un coche.
-    WeaponsUpdate(ped, g_cfg, g_cfg.enabled && SuitOn() && !ReadInput(ped).mustCancel);
+    const bool canShoot = g_cfg.enabled && SuitOn() && !ReadInput(ped).mustCancel;
+    BeamUpdate(ped, g_cfg, canShoot);
+    WeaponsUpdate(ped, g_cfg, canShoot, BeamBusy());
     TurnToAim(ped);
 }
 
@@ -220,6 +228,8 @@ void __fastcall HookPreRender(void* self, void* /*edx*/) {
         g_wasTilted = false;
     }
     if (SuitOn() && !InVehicle(ped)) ApplyArmAim(ped, WeaponsAimDir(), WeaponsArms(), g_cfg);
+    BeamRender(ped);
+    ThrustersRender(ped, g_cfg, g_out.controlFlight, g_out.velocity.Length() / g_cfg.maxSpeed);
 }
 
 }  // namespace

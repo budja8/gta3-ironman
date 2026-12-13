@@ -35,6 +35,7 @@ constexpr int CS_RightShoulder2         = 0x0E;  // ciclo de arma derecha
 constexpr int CS_ButtonSquare           = 0x1C;  // asm: JumpJustDown lee NewState+0x1C
 constexpr int CS_ButtonCross            = 0x20;
 constexpr int CS_ButtonCircle           = 0x22;
+constexpr int CS_ShockButtonR           = 0x26;  // psdk CControllerState.h: mirar atrás
 constexpr int PAD_Mode                  = 0xD4;  // asm: GetWeapon usa Mode 0/1->0x22, 2->0x20, 3->0x0C
 constexpr int PAD_DisablePlayerControls = 0xDF;
 
@@ -69,7 +70,7 @@ constexpr int WEAPON_SlotCount  = 13;
 
 // ---------------- Disparos ----------------
 constexpr uintptr_t MouseNew_addr          = 0x8809F0; // psdk CPad.cpp NewMouseControllerState
-constexpr int MOUSE_Lmb = 0x0, MOUSE_Rmb = 0x1, MOUSE_WheelUp = 0x3, MOUSE_WheelDown = 0x4; // psdk CMouseControllerState.h
+constexpr int MOUSE_Lmb = 0x0, MOUSE_Rmb = 0x1, MOUSE_Mmb = 0x2, MOUSE_WheelUp = 0x3, MOUSE_WheelDown = 0x4; // psdk CMouseControllerState.h
 constexpr uintptr_t ProcessLineOfSight_addr = 0x4AF970; // psdk CWorld.cpp
 constexpr uintptr_t IgnoreEntity_addr      = 0x8F6494; // psdk CWorld::pIgnoreEntity
 constexpr uintptr_t DoBulletImpact_addr    = 0x55F950; // psdk CWeapon.cpp (thiscall); asm: victim nulo = solo estela
@@ -81,6 +82,13 @@ constexpr uintptr_t AddExplosion_addr      = 0x5591C0; // psdk CExplosion.cpp (v
 constexpr int       EXPLOSION_ROCKET       = 2;        // psdk eExplosionType.h
 constexpr uintptr_t AddParticle_addr       = 0x50D140; // psdk CParticle.cpp
 constexpr int       PARTICLE_Gunflash      = 0xC;      // asm 0x563B2F (FireOneInstantHitRound)
+constexpr int PARTICLE_Smoke = 16, PARTICLE_Carflame = 21, PARTICLE_HeliDust = 46; // psdk tParticleType.h; particle.cfg
+constexpr uintptr_t RegisterCorona_addr    = 0x4FA080; // psdk CCoronas.cpp; máximo 56, hay que registrarla cada frame
+constexpr int       CORONA_Star            = 0;        // psdk CCoronas.h TYPE_STAR
+constexpr uintptr_t StoreShadow_addr       = 0x513750; // psdk CShadows::StoreShadowToBeRendered (con textura)
+constexpr int       SHADOW_Additive        = 2;        // psdk CShadows.h: suma luz al suelo
+constexpr uintptr_t ShadowExplosionTex_addr = 0x8F2A00; // psdk CShadows.cpp gpShadowExplosionTex
+constexpr uintptr_t FindGroundZ_addr       = 0x4B3AE0; // psdk CWorld::FindGroundZFor3DCoord
 constexpr uintptr_t AddLight_addr          = 0x510790; // psdk CPointLights.cpp
 constexpr uintptr_t RequestModel_addr      = 0x407EA0; // psdk CStreaming.cpp
 constexpr uintptr_t LoadRequested_addr     = 0x40A440; // psdk CStreaming::LoadAllRequestedModels
@@ -94,6 +102,10 @@ constexpr uintptr_t RegisterEvent_addr     = 0x475C50; // psdk CEventList.cpp
 constexpr int EVENT_Gunshot = 4, EVENT_EntityPed = 1;  // psdk eEventType.h, eEventEntity.h
 constexpr uintptr_t TimeMs_addr            = 0x885B48; // psdk CTimer.cpp
 constexpr int WEAPONTYPE_M16 = 6, WEAPONTYPE_ROCKETLAUNCHER = 8, WEAPONTYPE_EXPLOSION = 18; // psdk eWeaponType.h
+constexpr uintptr_t BulletTraces_addr      = 0x72B1B8; // asm 0x518E90 (CBulletTraces::aTraces)
+constexpr int       BulletTraces_count     = 16;       // asm 0x518EA4; brillo en +0x1A (balas: 25-56)
+constexpr uintptr_t VehicleInflictDamage_addr = 0x551950; // psdk CVehicle.cpp (thiscall); asm: sin vida explota al momento
+constexpr int ENT_TypeFlags = 0x50, ENTITY_Vehicle = 2, ENTITY_Ped = 3; // asm 0x55C78C: 3 bits bajos
 constexpr int PHYS_AudioEntity = 0x64;                 // psdk CPhysical.h
 constexpr int CLUMP_Frame = 0x04, FRAME_LtmPos = 0x80; // RwObject.parent; RwFrame: ltm 0x50 + pos 0x30
 

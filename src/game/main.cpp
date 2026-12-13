@@ -40,8 +40,8 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
             return TRUE;
         }
         Log("gta3.exe 1.0 detectado");
-        Log("config: Enabled=%d MaxSpeed=%.1f PowerSteps=%d DescendKey=0x%X",
-            cfg.enabled, cfg.maxSpeed, cfg.powerSteps, cfg.descendKey);
+        Log("config: Enabled=%d MaxSpeed=%.1f PowerSteps=%d VerticalSpeed=%.1f AscendKey=0x%X DescendKey=0x%X",
+            cfg.enabled, cfg.maxSpeed, cfg.powerSteps, cfg.verticalSpeed, cfg.ascendKey, cfg.descendKey);
         if (!cfg.enabled) return TRUE;   // Enabled=0: no se toca nada del juego
         SuitInit(base);
         InstallHooks(cfg);
